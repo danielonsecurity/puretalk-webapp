@@ -101,6 +101,9 @@ function Media({ media }: { media: ChatMedia }) {
   );
 }
 
+/** How many messages are drawn at once (more on demand). */
+const WINDOW = 150;
+
 export default function ChatHistory({
   chatState,
   messages,
@@ -118,9 +121,17 @@ export default function ChatHistory({
   const [nearBottom, setNearBottom] = useState(true);
   const [unread, setUnread] = useState(0);
   const lastCount = useRef(0);
+  // Long chats: only the latest messages are drawn (fast to open and to jump to the end).
+  const [shown, setShown] = useState(WINDOW);
+  const visible = messages.length > shown ? messages.slice(-shown) : messages;
+  const hidden = messages.length - visible.length;
 
   const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    const c = scrollRef.current;
+    // A short way: glide. A long way (an old notification, a big backlog): jump.
+    const far = !!c && c.scrollHeight - c.scrollTop - c.clientHeight > c.clientHeight * 2;
+    if (far && c) c.scrollTop = c.scrollHeight;
+    else messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
     setUnread(0);
   };
 
@@ -137,8 +148,10 @@ export default function ChatHistory({
     lastCount.current = messages.length;
     if (added <= 0) return;
     const last = messages[messages.length - 1];
-    if (nearBottom || last?.direction === "in") setTimeout(scrollToBottom, 50);
-    else setUnread((u) => u + added);
+    if (nearBottom || last?.direction === "in") {
+      setShown(WINDOW); // back at the end: draw only the latest again
+      setTimeout(scrollToBottom, 50);
+    } else setUnread((u) => u + added);
   }, [messages]);
 
   const renderOpts = { botUsername, onDeepLink };
@@ -160,7 +173,24 @@ export default function ChatHistory({
         )}
 
         <div className="space-y-3 min-h-full flex flex-col justify-end max-w-3xl mx-auto w-full">
-          {messages.map((m) => {
+          {hidden > 0 && (
+            <div className="flex justify-center">
+              <button
+                type="button"
+                onClick={() => {
+                  const c = scrollRef.current;
+                  const before = c ? c.scrollHeight - c.scrollTop : 0;
+                  setShown((n) => n + WINDOW);
+                  // Keep the reader where they were once the earlier messages are drawn.
+                  requestAnimationFrame(() => c && (c.scrollTop = c.scrollHeight - before));
+                }}
+                className="text-xs font-semibold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 rounded-full px-3 py-1"
+              >
+                Show earlier messages ({hidden})
+              </button>
+            </div>
+          )}
+          {visible.map((m) => {
             const kind = kindOf(m);
             const senderName = m.meta?.scope === "group" ? m.meta.sender?.name : undefined;
             const quoted = m.reply_to_message_id ? lookup(m.reply_to_message_id) : undefined;
@@ -168,11 +198,32 @@ export default function ChatHistory({
             const key = m.client_id && m.pending ? m.client_id : `m${m.message_id}`;
 
             if (kind === "system") {
+              // Room notices (joins, events starting, someone new looking for a chat...), with their buttons.
               return (
-                <div key={key} className="flex justify-center">
+                <div key={key} className="flex flex-col items-center gap-1.5">
                   <div className="max-w-[85%] text-slate-500 text-center text-xs font-medium px-3 py-1 whitespace-pre-wrap">
                     <TelegramHtml html={m.html} {...renderOpts} />
                   </div>
+                  {buttons.length > 0 && (
+                    <div className="flex flex-wrap justify-center gap-1.5 max-w-[85%]">
+                      {buttons.flat().map((b, i) =>
+                        b.url ? (
+                          <a key={i} href={b.url} target="_blank" rel="noopener noreferrer" className="px-3 py-1.5 rounded-full bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold">
+                            {b.text} ↗
+                          </a>
+                        ) : (
+                          <button
+                            key={i}
+                            type="button"
+                            onClick={() => b.callback_data && onButton(m.message_id, b.callback_data)}
+                            className="px-3 py-1.5 rounded-full bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold active:scale-[0.98]"
+                          >
+                            {b.text}
+                          </button>
+                        ),
+                      )}
+                    </div>
+                  )}
                 </div>
               );
             }

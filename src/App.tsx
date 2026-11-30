@@ -94,6 +94,10 @@ export default function App() {
   useEffect(() => {
     if (activeRoom) loadRoster();
     else setRoster([]);
+    // Join and leave notices reload it at once; this catches anything they miss.
+    if (!activeRoom) return;
+    const t = setInterval(() => document.visibilityState === "visible" && loadRoster(), 30000);
+    return () => clearInterval(t);
   }, [activeRoom, loadRoster]);
 
   useEffect(() => {
