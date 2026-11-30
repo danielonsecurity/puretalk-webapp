@@ -1,0 +1,412 @@
+import React, { useEffect, useState } from "react";
+import { apiRequest } from "../services/api";
+import { useAuth } from "../context/AuthContext";
+import {
+  Loader2,
+  ArrowRight,
+  ShieldAlert,
+  CheckCircle2,
+  Mail,
+} from "lucide-react";
+import TelegramLoginButton from "./TelegramLoginButton"; // 🎯 Import button
+import GoogleLoginButton from "./GoogleLoginButton"; // 🎯 Import Google Button
+
+interface StartPageProps {
+  onJoin: (age: number, nsfwEnabled: boolean) => void;
+  loading: boolean;
+}
+
+export default function StartPage({ onJoin, loading }: StartPageProps) {
+  const { loginWithEmail, registerAccount, loginWithSocial } = useAuth();
+
+  const [step, setStep] = useState<
+    "welcome" | "age" | "nsfw" | "login" | "register"
+  >("welcome");
+
+  // This server's own bot (if it has one) and whether it allows 18+ content.
+  const [botUsername, setBotUsername] = useState<string | null>(null);
+  const [nsfwAllowed, setNsfwAllowed] = useState(true);
+  useEffect(() => {
+    apiRequest("/config")
+      .then((c: { bot_username?: string | null; nsfw?: boolean }) => {
+        setBotUsername(c.bot_username || null);
+        setNsfwAllowed(c.nsfw !== false);
+      })
+      .catch(() => {});
+  }, []);
+
+  const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || "";
+
+  const handleGoogleLogin = async (idToken: string) => {
+    setAuthLoading(true);
+    setErrorText("");
+    try {
+      // Call standard auth/google backend handler
+      await loginWithSocial("google", { idToken });
+      window.location.reload(); // Refresh layout on successful session receipt
+    } catch (err: any) {
+      setErrorText(err.message || "Google Sign-In failed.");
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+
+  const [ageInput, setAgeInput] = useState("");
+  const [errorText, setErrorText] = useState("");
+  const [authLoading, setAuthLoading] = useState(false);
+
+  // Form Fields
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [regUsername, setRegUsername] = useState("");
+
+  const handleAgeSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const parsedAge = parseInt(ageInput, 10);
+    if (isNaN(parsedAge) || parsedAge < 13 || parsedAge > 120) {
+      setErrorText("Please enter a valid age between 13 and 120.");
+      return;
+    }
+    setErrorText("");
+    if (parsedAge < 18 || !nsfwAllowed) {
+      onJoin(parsedAge, false); // SFW: minors always, everyone on an SFW-only server
+    } else {
+      setStep("nsfw");
+    }
+  };
+
+  const handleManualLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthLoading(true);
+    setErrorText("");
+    try {
+      await loginWithEmail(email, password);
+      window.location.reload(); // Refresh session layout
+    } catch (err: any) {
+      setErrorText(err.message || "Invalid credentials.");
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleManualRegister = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthLoading(true);
+    setErrorText("");
+    try {
+      await registerAccount(email, password, regUsername);
+      window.location.reload();
+    } catch (err: any) {
+      setErrorText(err.message || "Registration failed.");
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  return (
+    <div className="flex items-center justify-center min-h-screen w-screen bg-slate-50 relative p-4">
+      <div className="absolute inset-0 bg-gradient-to-tr from-indigo-50/50 via-white to-teal-50/40 pointer-events-none" />
+
+      <div className="relative max-w-md w-full bg-white border border-slate-200 p-8 rounded-3xl shadow-xl text-center space-y-6 transition-all duration-300">
+        <div className="flex justify-center">
+          <img src="/logo.svg" alt="PureTalk Logo" className="w-40 h-auto" />
+        </div>
+
+        {/* STEP 1: WELCOME SCREEN */}
+        {step === "welcome" && (
+          <>
+            <div className="space-y-2">
+              <h1 className="text-3xl font-extrabold tracking-tight text-slate-800">
+                Welcome to PureTalk
+              </h1>
+              <p className="text-sm text-slate-500 max-w-sm mx-auto leading-relaxed">
+                Stateless, ephemeral, and privacy-focused messaging. No
+                footprint, pure connection.
+              </p>
+            </div>
+
+            <div className="space-y-3">
+              <button
+                onClick={() => setStep("age")}
+                className="w-full flex items-center justify-center gap-2 py-4 px-6 rounded-2xl bg-indigo-500 hover:bg-indigo-600 text-white font-bold text-sm tracking-wide shadow-md transition-all"
+              >
+                <span>Continue as Temporary Guest</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  onClick={() => setStep("login")}
+                  className="py-3 px-4 flex items-center justify-center gap-2 rounded-2xl border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold text-xs transition-all"
+                >
+                  <Mail className="w-4 h-4" />
+                  Sign In
+                </button>
+                <button
+                  onClick={() => setStep("register")}
+                  className="py-3 px-4 flex items-center justify-center gap-2 rounded-2xl border border-indigo-100 bg-indigo-50/50 text-indigo-700 hover:bg-indigo-50 font-semibold text-xs transition-all"
+                >
+                  Register Profile
+                </button>
+              </div>
+
+              {/* 🎯 SOCIAL LOGIN WIDGETS INTEGRATION CHUNK */}
+              <div className="pt-4 border-t border-slate-100 flex flex-col gap-3">
+                <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">
+                  Or Connect via Messenger
+                </p>
+                <div className="flex flex-col gap-2.5 items-center justify-center">
+                  {botUsername && (
+                    <TelegramLoginButton
+                      botUsername={botUsername}
+                      onSession={(sessionId, userId) => {
+                        localStorage.setItem("puretalk_session_id", sessionId);
+                        localStorage.setItem("puretalk_user_id", userId);
+                        window.location.reload();
+                      }}
+                      onError={setErrorText}
+                    />
+                  )}
+
+                  {googleClientId && (
+                    <GoogleLoginButton
+                      clientId={googleClientId}
+                      onSuccess={handleGoogleLogin}
+                    />
+                  )}
+                </div>
+              </div>
+            </div>
+          </>
+        )}
+
+        {/* LOGIN VIEW */}
+        {step === "login" && (
+          <form onSubmit={handleManualLogin} className="space-y-4 text-left">
+            <h2 className="text-2xl font-bold text-center text-slate-800">
+              Sign In
+            </h2>
+            <div className="space-y-3">
+              <input
+                type="email"
+                required
+                placeholder="Email Address"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-sm focus:outline-none focus:border-indigo-500 text-slate-800"
+              />
+              <input
+                type="password"
+                required
+                placeholder="Password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-sm focus:outline-none focus:border-indigo-500 text-slate-800"
+              />
+            </div>
+            {errorText && (
+              <p className="text-xs text-red-500 font-semibold text-center">
+                {errorText}
+              </p>
+            )}
+            <button
+              type="submit"
+              disabled={authLoading}
+              className="w-full py-3 bg-indigo-500 text-white rounded-2xl font-bold text-sm transition-all hover:bg-indigo-600 flex justify-center items-center"
+            >
+              {authLoading ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                "Access Dashboard"
+              )}
+            </button>
+            <p className="text-center text-xs text-slate-400">
+              Need an account?{" "}
+              <span
+                className="text-indigo-500 cursor-pointer font-bold hover:underline"
+                onClick={() => setStep("register")}
+              >
+                Register
+              </span>
+            </p>
+          </form>
+        )}
+
+        {/* REGISTER VIEW */}
+        {step === "register" && (
+          <form onSubmit={handleManualRegister} className="space-y-4 text-left">
+            <h2 className="text-2xl font-bold text-center text-slate-800">
+              Register Account
+            </h2>
+            <div className="space-y-3">
+              <input
+                type="text"
+                required
+                placeholder="Choose Username"
+                value={regUsername}
+                onChange={(e) => setRegUsername(e.target.value)}
+                className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-sm focus:outline-none focus:border-indigo-500 text-slate-800"
+              />
+              <input
+                type="email"
+                required
+                placeholder="Email Address"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-sm focus:outline-none focus:border-indigo-500 text-slate-800"
+              />
+              <input
+                type="password"
+                required
+                placeholder="Security Password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-sm focus:outline-none focus:border-indigo-500 text-slate-800"
+              />
+            </div>
+            {errorText && (
+              <p className="text-xs text-red-500 font-semibold text-center">
+                {errorText}
+              </p>
+            )}
+            <button
+              type="submit"
+              disabled={authLoading}
+              className="w-full py-3 bg-indigo-500 text-white rounded-2xl font-bold text-sm transition-all hover:bg-indigo-600 flex justify-center items-center"
+            >
+              {authLoading ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                "Create Account"
+              )}
+            </button>
+            <p className="text-center text-xs text-slate-400">
+              Have an account?{" "}
+              <span
+                className="text-indigo-500 cursor-pointer font-bold hover:underline"
+                onClick={() => setStep("login")}
+              >
+                Sign In
+              </span>
+            </p>
+          </form>
+        )}
+
+        {/* STEP 2: AGE SELECTION */}
+        {step === "age" && (
+          <form onSubmit={handleAgeSubmit} className="space-y-5 text-left">
+            <div className="text-center space-y-2">
+              <h2 className="text-2xl font-bold text-slate-800">
+                How old are you?
+              </h2>
+              <p className="text-xs text-slate-400 leading-normal">
+                PureTalk strictly enforces age-gate filters to keep our
+                communities safe.
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <input
+                type="number"
+                required
+                value={ageInput}
+                onChange={(e) => setAgeInput(e.target.value)}
+                placeholder="Enter your age"
+                className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3.5 text-center text-lg font-bold focus:outline-none focus:border-indigo-500 text-slate-800"
+              />
+              {errorText && (
+                <p className="text-xs text-red-500 font-semibold text-center">
+                  {errorText}
+                </p>
+              )}
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full flex items-center justify-center gap-2 py-3.5 px-6 rounded-2xl bg-indigo-500 hover:bg-indigo-600 text-white font-bold text-sm tracking-wide shadow-md transition-all"
+            >
+              {loading ? (
+                <Loader2 className="w-5 h-5 animate-spin" />
+              ) : (
+                "Continue"
+              )}
+            </button>
+          </form>
+        )}
+
+        {/* STEP 3: NSFW SAFETY GATE */}
+        {step === "nsfw" && (
+          <div className="space-y-6 text-left">
+            <div className="text-center space-y-2">
+              <div className="inline-flex p-3 rounded-full bg-amber-50 text-amber-500 border border-amber-200 mb-2">
+                <ShieldAlert className="w-6 h-6" />
+              </div>
+              <h2 className="text-2xl font-bold text-slate-800">
+                Safety Filter
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3">
+              <button
+                type="button"
+                onClick={() => onJoin(parseInt(ageInput, 10), false)}
+                disabled={loading}
+                className="p-4 border border-slate-200 hover:border-indigo-500 rounded-2xl bg-slate-50/50 hover:bg-indigo-50/10 text-left transition-all flex items-start gap-3.5"
+              >
+                <div className="p-2 bg-emerald-50 rounded-lg text-emerald-600 border border-emerald-100 mt-0.5">
+                  <CheckCircle2 className="w-4 h-4" />
+                </div>
+                <div>
+                  <h4 className="font-bold text-slate-800 text-sm">
+                    SFW (Clean Chat Only)
+                  </h4>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    Standard clean rooms and zero-tolerance filters.
+                  </p>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onJoin(parseInt(ageInput, 10), true)}
+                disabled={loading}
+                className="p-4 border border-slate-200 hover:border-red-500 rounded-2xl bg-slate-50/50 hover:bg-red-50/10 text-left transition-all flex items-start gap-3.5"
+              >
+                <div className="p-2 bg-red-50 rounded-lg text-red-600 border border-red-100 mt-0.5">
+                  <ShieldAlert className="w-4 h-4" />
+                </div>
+                <div>
+                  <h4 className="font-bold text-slate-800 text-sm">
+                    NSFW (18+ Adult Channels)
+                  </h4>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    Access uncensored explicit text and media groups.
+                  </p>
+                </div>
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Return Button */}
+        {step !== "welcome" && (
+          <button
+            onClick={() => {
+              setStep("welcome");
+              setErrorText("");
+            }}
+            className="text-xs font-semibold text-slate-400 hover:text-slate-600 transition-all hover:underline block mx-auto"
+          >
+            ← Back to Main Gate
+          </button>
+        )}
+
+        <div className="pt-4 border-t border-slate-100 flex justify-center gap-4 text-xs font-mono text-slate-400">
+          <span>© 2026 PureTalk</span>
+        </div>
+      </div>
+    </div>
+  );
+}
