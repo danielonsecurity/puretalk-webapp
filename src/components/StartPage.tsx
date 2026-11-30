@@ -26,16 +26,18 @@ export default function StartPage({ onJoin, loading }: StartPageProps) {
   // This server's own bot (if it has one) and whether it allows 18+ content.
   const [botUsername, setBotUsername] = useState<string | null>(null);
   const [nsfwAllowed, setNsfwAllowed] = useState(true);
+  // Google sign-in: the server's client id (GOOGLE_CLIENT_ID), or one built into this web app.
+  const [googleClientId, setGoogleClientId] = useState<string>(import.meta.env.VITE_GOOGLE_CLIENT_ID || "");
   useEffect(() => {
     apiRequest("/config")
-      .then((c: { bot_username?: string | null; nsfw?: boolean }) => {
+      .then((c: { bot_username?: string | null; nsfw?: boolean; google_client_id?: string | null }) => {
         setBotUsername(c.bot_username || null);
         setNsfwAllowed(c.nsfw !== false);
+        if (c.google_client_id) setGoogleClientId(c.google_client_id);
       })
       .catch(() => {});
   }, []);
 
-  const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || "";
 
   const handleGoogleLogin = async (idToken: string) => {
     setAuthLoading(true);
