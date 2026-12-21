@@ -7,6 +7,9 @@
       content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
     />
     <meta name="theme-color" content="#4f46e5" />
+    <!-- No Referer to other sites: RedGIFs refuses media requests that carry one (403, so a
+         blank video), and <video> has no referrerpolicy attribute of its own. -->
+    <meta name="referrer" content="same-origin" />
     <title>PureTalk</title>
     <script>
       // Theme before first paint (no flash): saved choice, else the system's.
