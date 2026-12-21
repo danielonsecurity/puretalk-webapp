@@ -46,6 +46,8 @@ function timeOf(m: ChatMessage) {
 
 const isGifUrl = (url: string) => /\.gif(\?|$)/i.test(url);
 
+// Media loads with no Referer: RedGIFs refuses any request that has one (400, a white
+// box in the browser), while Telegram fetches it server-side, without one.
 function Media({ media }: { media: ChatMedia }) {
   const [revealed, setRevealed] = useState(!media.spoiler);
   const blur = revealed ? "" : "blur-2xl scale-105";
@@ -55,24 +57,24 @@ function Media({ media }: { media: ChatMedia }) {
     case "sticker":
       if (media.format === "tgs") el = <TgsSticker url={media.url} thumbUrl={media.thumb_url} emoji={media.emoji} />;
       else if (media.format === "webm")
-        el = <video src={media.url} autoPlay loop muted playsInline className="w-32 h-32 object-contain" />;
-      else el = <img src={media.url} alt={media.emoji || "sticker"} className="w-32 h-32 object-contain" />;
+        el = <video src={media.url} referrerPolicy="no-referrer" autoPlay loop muted playsInline className="w-32 h-32 object-contain" />;
+      else el = <img src={media.url} referrerPolicy="no-referrer" alt={media.emoji || "sticker"} className="w-32 h-32 object-contain" />;
       return <div className="select-none">{el}</div>;
     case "photo":
-      el = <img src={media.url} alt="photo" className={`max-w-full h-auto object-contain ${blur}`} loading="lazy" />;
+      el = <img src={media.url} referrerPolicy="no-referrer" alt="photo" className={`max-w-full h-auto object-contain ${blur}`} loading="lazy" />;
       break;
     case "animation":
       el = isGifUrl(media.url) ? (
-        <img src={media.url} alt="gif" className={`max-w-full h-auto object-contain ${blur}`} loading="lazy" />
+        <img src={media.url} referrerPolicy="no-referrer" alt="gif" className={`max-w-full h-auto object-contain ${blur}`} loading="lazy" />
       ) : (
-        <video src={media.url} autoPlay loop muted playsInline className={`max-w-full h-auto object-contain ${blur}`} />
+        <video src={media.url} referrerPolicy="no-referrer" autoPlay loop muted playsInline className={`max-w-full h-auto object-contain ${blur}`} />
       );
       break;
     case "video":
-      el = <video src={media.url} controls={revealed} playsInline className={`max-w-full h-auto object-contain ${blur}`} />;
+      el = <video src={media.url} referrerPolicy="no-referrer" controls={revealed} playsInline className={`max-w-full h-auto object-contain ${blur}`} />;
       break;
     case "video_note":
-      el = <video src={media.url} controls playsInline className="w-48 h-48 rounded-full object-cover" />;
+      el = <video src={media.url} referrerPolicy="no-referrer" controls={revealed} playsInline className={`w-48 h-48 rounded-full object-cover ${blur}`} />;
       break;
     case "voice":
     case "audio":
