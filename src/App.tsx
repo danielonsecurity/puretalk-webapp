@@ -142,6 +142,7 @@ export default function App() {
         const p = res.user.profile || {};
         setProfile({ age: parseInt(p.age, 10) || null, gender: p.gender || "a", bio: p.bio || "", country: p.country || "", nsfw: !!p.nsfwEnabled });
         setSetupCompleted(!!p.setupCompleted);
+        void loadStaff(res.user.role);
         const lob = await apiRequest("/rooms/lobbies", { headers: { Authorization: `Bearer ${token}` } }).catch(() => null);
         if (lob?.lobbies) setLobbies(lob.lobbies);
       }
@@ -170,15 +171,12 @@ export default function App() {
 
   const [isStaff, setIsStaff] = useState(false);
   const [setupPending, setSetupPending] = useState(false);
-  useEffect(() => {
-    if (!sessionId) return;
-    apiRequest("/admin/me")
-      .then((m: { role?: string; setup_done?: boolean }) => {
-        setIsStaff(true);
-        setSetupPending(m.role === "admin" && m.setup_done === false);
-      })
-      .catch(() => setIsStaff(false));
-  }, [sessionId]);
+  /** Staff get the admin link. `role` comes with /auth/me; servers older than that field don't send it, so ask them. */
+  async function loadStaff(role: string | null | undefined) {
+    const me = role === null ? null : await apiRequest("/admin/me").catch(() => null);
+    setIsStaff(!!me);
+    setSetupPending(me?.role === "admin" && me.setup_done === false);
+  }
 
   const visitingHost = st?.federation?.host || null;
   useEffect(() => {
