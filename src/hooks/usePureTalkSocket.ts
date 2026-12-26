@@ -21,6 +21,7 @@ export interface ChatMedia {
   spoiler?: boolean;
   thumb_url?: string;
   emoji?: string;
+  name?: string; // a document's file name
 }
 
 export interface ChatMessage {

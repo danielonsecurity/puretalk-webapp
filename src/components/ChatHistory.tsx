@@ -82,7 +82,7 @@ function Media({ media }: { media: ChatMedia }) {
     default:
       return (
         <a href={media.url} target="_blank" rel="noopener noreferrer" className="underline text-xs font-semibold">
-          📎 Download file
+          📎 {media.name || "Download file"}
         </a>
       );
   }
