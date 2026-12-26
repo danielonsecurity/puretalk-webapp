@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from "react";
-import { apiRequest } from "../services/api";
+import { apiRequest, isLoggedOut } from "../services/api";
 
 interface User {
   id: string;
@@ -46,7 +46,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
             pureCoins: data.user.wallet.coins,
           });
         } catch (e) {
-          logout();
+          if (isLoggedOut(e)) logout();
         }
       }
       setLoading(false);

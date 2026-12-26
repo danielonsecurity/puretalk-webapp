@@ -7,6 +7,7 @@
 // anything missed while disconnected.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { clearChat, loadChat, saveChat } from "../lib/savedChat";
 
 export interface InlineButton {
   text: string;
@@ -133,7 +134,13 @@ export function usePureTalkSocket(sessionId: string | null, handlers: Handlers =
   }, []);
 
   useEffect(() => {
-    if (!sessionId) return;
+    if (!sessionId) return clearChat(); // logged out
+    // What this tab showed before a reload; the sync then brings only what changed since.
+    const saved = loadChat(sessionId);
+    if (saved?.messages.length) {
+      revRef.current = saved.rev;
+      setMessages(new Map(saved.messages.map((m) => [m.message_id, m])));
+    }
     let closed = false;
     let attempt = 0;
     let heartbeat: ReturnType<typeof setInterval> | undefined;
@@ -161,6 +168,12 @@ export function usePureTalkSocket(sessionId: string | null, handlers: Handlers =
         }
         switch (ev.type) {
           case "sync":
+            if (!ev.full && Number(ev.rev) < revRef.current) {
+              // The server started over (e.g. a restored database): so do we.
+              revRef.current = 0;
+              ws.send(JSON.stringify({ type: "sync", after_rev: 0 }));
+              break;
+            }
             upsert(ev.messages || [], !!ev.full);
             break;
           case "message": {
@@ -226,6 +239,10 @@ export function usePureTalkSocket(sessionId: string | null, handlers: Handlers =
       setState(null);
     };
   }, [sessionId, upsert, pushToast]);
+
+  useEffect(() => {
+    if (sessionId && messages.size) saveChat(sessionId, revRef.current, [...messages.values()]);
+  }, [sessionId, messages]);
 
   /** Sends text (or a /command), optionally as a reply, with an optimistic bubble. */
   const sendText = useCallback(

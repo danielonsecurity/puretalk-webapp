@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
-import { apiRequest } from "./services/api";
+import { loadChat, loadStart, saveStart } from "./lib/savedChat";
+import { apiRequest, isLoggedOut } from "./services/api";
 import { PENDING_START_KEY } from "./StartLinkPage";
 import StartPage from "./components/StartPage";
 import OnboardingFlow from "./components/OnboardingFlow";
@@ -29,6 +30,8 @@ function modeOf(s?: string): "idle" | "searching" | "connected" | "in_lounge" {
   if (s === "searching") return "searching";
   return "idle";
 }
+
+const isIncoming = (m: ChatMessage) => m.direction === "out" && m.meta?.kind === "relay";
 
 export default function App() {
   useTheme(); // keeps light/dark in sync with the saved choice and the system
@@ -108,28 +111,35 @@ export default function App() {
   // A chat starting (match, room, search) brings you to it, and starts clean:
   // what came before (menus, notices) is folded away.
   const lastMode = useRef(mode);
-  const [convoStart, setConvoStart] = useState(0);
+  const [convoStart, setConvoStart] = useState(0); // a message id
   const lastKey = useRef("");
   useEffect(() => {
     if (mode !== lastMode.current && mode !== "idle") setPage("chat");
     lastMode.current = mode;
   }, [mode]);
   useEffect(() => {
+    if (!st) return; // not known yet (the page just loaded)
     const key = mode === "connected" ? `p:${st?.partner?.name}` : mode === "in_lounge" ? `r:${activeRoom}` : "";
-    if (key && key !== lastKey.current) {
+    if (!key) saveStart(null);
+    else if (key !== lastKey.current) {
+      const known = loadStart(key); // still the same conversation, after a reload
       // Keep the few messages that arrived with it (match card, room welcome).
-      const n = socket.messages.length;
+      const all = socket.messages.filter((m) => !m.pending);
+      const n = all.length;
       let i = n;
-      while (i > 0 && n - i < 3 && socket.messages[i - 1].meta?.kind !== "relay" && Date.now() / 1000 - socket.messages[i - 1].date < 15) i--;
-      setConvoStart(i);
+      while (i > 0 && n - i < 3 && all[i - 1].meta?.kind !== "relay" && Date.now() / 1000 - all[i - 1].date < 15) i--;
+      const id = known ?? (i < n ? all[i].message_id : n ? all[n - 1].message_id + 1 : 0);
+      setConvoStart(id);
+      saveStart({ key, id });
     }
     lastKey.current = key;
-  }, [mode, activeRoom, st?.partner?.name]);
+  }, [!st, mode, activeRoom, st?.partner?.name]);
 
   // Unread while elsewhere.
-  const [seen, setSeen] = useState(0);
+  // What the tab showed before a reload isn't new.
+  const [seen, setSeen] = useState(() => ((sessionId && loadChat(sessionId)?.messages) || []).filter(isIncoming).length);
   // Only what people wrote counts as unread, not menus you opened.
-  const incoming = socket.messages.filter((m) => m.direction === "out" && m.meta?.kind === "relay").length;
+  const incoming = socket.messages.filter(isIncoming).length;
   useEffect(() => {
     if (page === "chat") setSeen(incoming);
   }, [page, incoming]);
@@ -146,8 +156,10 @@ export default function App() {
         const lob = await apiRequest("/rooms/lobbies", { headers: { Authorization: `Bearer ${token}` } }).catch(() => null);
         if (lob?.lobbies) setLobbies(lob.lobbies);
       }
-    } catch {
-      logout();
+    } catch (e) {
+      if (isLoggedOut(e)) return logout();
+      // A bad connection: stay logged in and ask again.
+      setTimeout(() => localStorage.getItem("puretalk_session_id") === token && loadUserProfile(token), 4000);
     }
   }
   // Room counts change: refresh them now and then while the app is open.

@@ -38,7 +38,7 @@ export default function ChatPage(props: {
   mode: Mode;
   st: ChatState | null;
   messages: ChatMessage[];
-  /** Index where the current conversation began (older messages are folded). */
+  /** Id of the message the current conversation began with (older messages are folded). */
   since?: number;
   lookup: (id: number) => ChatMessage | undefined;
   typing: boolean;
@@ -79,7 +79,9 @@ export default function ChatPage(props: {
 
   const [showEarlier, setShowEarlier] = useState(false);
   useEffect(() => setShowEarlier(false), [props.since]);
-  const since = inChatMode(mode) && !showEarlier ? Math.min(props.since || 0, props.messages.length) : 0;
+  // Pending messages (ids below 0) are always part of the conversation.
+  const older = (m: ChatMessage) => m.message_id > 0 && m.message_id < (props.since || 0);
+  const since = inChatMode(mode) && !showEarlier ? props.messages.filter(older).length : 0;
   const visible = since ? props.messages.slice(since) : props.messages;
   const partner = st?.partner || null;
   const room = st?.room || null;

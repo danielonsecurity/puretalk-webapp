@@ -3,6 +3,9 @@
 const API_ORIGIN = ((import.meta.env.VITE_API_URL as string | undefined) || "").replace(/\/$/, "");
 const API_BASE = `${API_ORIGIN}/api`;
 
+/** The server says this login is over (not: it couldn't be reached). */
+export const isLoggedOut = (e: any) => e?.status === 401;
+
 export async function apiRequest(endpoint: string, options: RequestInit = {}) {
   const sessionId = localStorage.getItem("puretalk_session_id");
   const headers = new Headers(options.headers);
@@ -24,7 +27,7 @@ export async function apiRequest(endpoint: string, options: RequestInit = {}) {
 
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({}));
-    throw new Error(errorData.message || `API Error: ${response.status}`);
+    throw Object.assign(new Error(errorData.message || `API Error: ${response.status}`), { status: response.status });
   }
 
   return response.json();
