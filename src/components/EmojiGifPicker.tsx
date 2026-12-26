@@ -1,7 +1,8 @@
 // src/components/EmojiGifPicker.tsx
 import { apiRequest } from "../services/api";
 import { useState, useEffect, useRef } from "react";
-import { Smile, Film, Search, Loader2 } from "lucide-react";
+import { Smile, Film, Search, Loader2, RotateCw } from "lucide-react";
+import { useRetry } from "../hooks/useRetry";
 
 interface EmojiGifPickerProps {
   onSelectEmoji: (emoji: string) => void;
@@ -158,6 +159,25 @@ const EMOJIS = {
   ],
 };
 
+/** A GIF in the grid. If it didn't load, a tap loads it again instead of sending it unseen. */
+function Preview({ url, title }: { url: string; title: string }) {
+  const load = useRetry(url);
+  if (load.failed)
+    return (
+      <span
+        title="Couldn't load. Tap to try again."
+        onClick={(e) => {
+          e.stopPropagation();
+          load.again();
+        }}
+        className="w-full h-full flex items-center justify-center text-slate-400"
+      >
+        <RotateCw className={`w-5 h-5 ${load.retrying ? "animate-spin" : ""}`} aria-label="Try again" />
+      </span>
+    );
+  return <img key={load.attempt} src={url} alt={title} onLoad={load.onLoaded} onError={load.onFailed} className="w-full h-full object-cover" />;
+}
+
 export default function EmojiGifPicker({
   onSelectEmoji,
   onSelectGif,
@@ -168,6 +188,8 @@ export default function EmojiGifPicker({
   const [loadingGifs, setLoadingGifs] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const [gifNotice, setGifNotice] = useState<string | null>(null);
+  const [searchFailed, setSearchFailed] = useState(false);
+  const [searchTry, setSearchTry] = useState(0);
 
   const pickerRef = useRef<HTMLDivElement>(null);
   // Search goes through the server (/api/gifs: its Giphy key, set by the admin).
@@ -194,6 +216,7 @@ export default function EmojiGifPicker({
     const fetchGifs = async () => {
       setLoadingGifs(true);
       setGifNotice(null);
+      setSearchFailed(false);
       const q = gifQuery.trim();
       try {
         const res = await apiRequest(`/gifs?q=${encodeURIComponent(q)}`).catch((e: any) => ({ error: e?.message || "failed" }));
@@ -209,10 +232,14 @@ export default function EmojiGifPicker({
           );
         } else {
           setGifs([]);
+          setSearchFailed(!!res?.error);
           setGifNotice(res?.error || "GIFs aren't set up on this server yet.");
         }
       } catch (err) {
         console.error("GIF search failed:", err);
+        setGifs([]);
+        setSearchFailed(true);
+        setGifNotice("Couldn't reach the GIF search.");
       } finally {
         setLoadingGifs(false);
       }
@@ -226,7 +253,7 @@ export default function EmojiGifPicker({
     }
 
     return () => clearTimeout(debounceTimeout);
-  }, [gifQuery, activeTab, isOpen, builtInKey]);
+  }, [gifQuery, activeTab, isOpen, builtInKey, searchTry]);
 
   return (
     <div ref={pickerRef} className="relative inline-block">
@@ -334,17 +361,20 @@ export default function EmojiGifPicker({
                         }}
                         className="relative aspect-square bg-slate-100 rounded-xl overflow-hidden hover:opacity-90 active:scale-95 transition-all"
                       >
-                        <img
-                          src={gif.preview || gif.url} // a small preview for the grid
-                          alt={gif.title}
-                          className="w-full h-full object-cover"
-                        />
+                        <Preview url={gif.preview || gif.url} title={gif.title} />
                       </button>
                     ))}
                   </div>
                 )}
                 {!loadingGifs && gifs.length === 0 && (
-                  <div className="text-center text-xs text-slate-400 py-8 px-4">{gifNotice || "No GIFs found."}</div>
+                  <div className="text-center text-xs text-slate-400 py-8 px-4">
+                    {gifNotice || "No GIFs found."}
+                    {searchFailed && (
+                      <button type="button" onClick={() => setSearchTry((n) => n + 1)} className="block mx-auto mt-2 font-semibold text-indigo-600">
+                        Try again
+                      </button>
+                    )}
+                  </div>
                 )}
               </div>
             </div>

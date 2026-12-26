@@ -5,8 +5,9 @@
 // stickers, dice, spoilers and reply quotes.
 
 import React, { useEffect, useRef, useState } from "react";
-import { ArrowDown, Reply, Sparkles } from "lucide-react";
+import { ArrowDown, Reply, RotateCw, Sparkles } from "lucide-react";
 import TgsSticker from "./TgsSticker";
+import { useRetry } from "../hooks/useRetry";
 import { TelegramHtml } from "../lib/telegramHtml";
 import type { ChatMessage, ChatMedia } from "../hooks/usePureTalkSocket";
 
@@ -50,35 +51,82 @@ const isGifUrl = (url: string) => /\.gif(\?|$)/i.test(url);
 // requests that carry one.
 function Media({ media }: { media: ChatMedia }) {
   const [revealed, setRevealed] = useState(!media.spoiler);
+  const load = useRetry(media.url);
   const blur = revealed ? "" : "blur-2xl scale-105";
+  const img = { src: media.url, onLoad: load.onLoaded, onError: load.onFailed };
+  const video = { src: media.url, onLoadedData: load.onLoaded, onError: load.onFailed, playsInline: true };
+  const looping = { ...video, autoPlay: true, loop: true, muted: true };
+
+  if (media.kind === "sticker") {
+    if (load.failed)
+      return (
+        <button type="button" onClick={load.again} title="Couldn't load this sticker. Tap to try again." className="relative w-32 h-32 flex items-center justify-center select-none">
+          {media.thumb_url ? <img src={media.thumb_url} alt={media.emoji || "sticker"} className="w-32 h-32 object-contain" /> : <span className="text-5xl">{media.emoji || "🙂"}</span>}
+          <RotateCw className={`absolute bottom-1 right-1 w-4 h-4 text-slate-400 ${load.retrying ? "animate-spin" : ""}`} aria-hidden="true" />
+        </button>
+      );
+    return (
+      <div className="select-none">
+        {media.format === "tgs" ? (
+          <TgsSticker key={load.attempt} url={media.url} onLoaded={load.onLoaded} onFailed={load.onFailed} />
+        ) : media.format === "webm" ? (
+          <video key={load.attempt} {...looping} className="w-32 h-32 object-contain" />
+        ) : (
+          <img key={load.attempt} {...img} alt={media.emoji || "sticker"} className="w-32 h-32 object-contain" />
+        )}
+      </div>
+    );
+  }
+
+  const sound = media.kind === "voice" || media.kind === "audio";
+  const round = media.kind === "video_note";
+  if (load.failed)
+    return (
+      <button
+        type="button"
+        onClick={load.again}
+        disabled={load.retrying}
+        className={`mb-2 flex flex-col items-center justify-center gap-1.5 border border-black/5 bg-slate-100 text-slate-600 text-xs font-semibold ${
+          round ? "w-48 h-48 rounded-full" : sound ? "w-56 max-w-full px-4 py-3 rounded-xl" : "w-56 max-w-full h-36 rounded-xl"
+        }`}
+      >
+        <RotateCw className={`w-5 h-5 ${load.retrying ? "animate-spin" : ""}`} aria-hidden="true" />
+        {load.retrying ? (
+          "Trying again…"
+        ) : (
+          <>
+            <span>Couldn't load this {media.kind === "animation" ? "GIF" : media.kind === "photo" ? "picture" : sound ? "recording" : "video"}</span>
+            <span className="text-indigo-600">Tap to try again</span>
+          </>
+        )}
+      </button>
+    );
 
   let el: React.ReactNode;
+  let placeholder = ""; // room for it while it loads, instead of a thin empty line
+  const waiting = load.loading ? "min-h-[9rem] min-w-[14rem] animate-pulse" : "";
   switch (media.kind) {
-    case "sticker":
-      if (media.format === "tgs") el = <TgsSticker url={media.url} thumbUrl={media.thumb_url} emoji={media.emoji} />;
-      else if (media.format === "webm")
-        el = <video src={media.url} autoPlay loop muted playsInline className="w-32 h-32 object-contain" />;
-      else el = <img src={media.url} alt={media.emoji || "sticker"} className="w-32 h-32 object-contain" />;
-      return <div className="select-none">{el}</div>;
     case "photo":
-      el = <img src={media.url} alt="photo" className={`max-w-full h-auto object-contain ${blur}`} loading="lazy" />;
+      el = <img key={load.attempt} {...img} alt="photo" className={`max-w-full h-auto object-contain ${blur}`} loading="lazy" />;
+      placeholder = waiting;
       break;
     case "animation":
       el = isGifUrl(media.url) ? (
-        <img src={media.url} alt="gif" className={`max-w-full h-auto object-contain ${blur}`} loading="lazy" />
+        <img key={load.attempt} {...img} alt="gif" className={`max-w-full h-auto object-contain ${blur}`} loading="lazy" />
       ) : (
-        <video src={media.url} autoPlay loop muted playsInline className={`max-w-full h-auto object-contain ${blur}`} />
+        <video key={load.attempt} {...looping} className={`max-w-full h-auto object-contain ${blur}`} />
       );
+      placeholder = waiting;
       break;
     case "video":
-      el = <video src={media.url} controls={revealed} playsInline className={`max-w-full h-auto object-contain ${blur}`} />;
+      el = <video key={load.attempt} {...video} controls={revealed} className={`max-w-full h-auto object-contain ${blur}`} />;
       break;
     case "video_note":
-      el = <video src={media.url} controls={revealed} playsInline className={`w-48 h-48 rounded-full object-cover ${blur}`} />;
+      el = <video key={load.attempt} {...video} controls={revealed} className={`w-48 h-48 rounded-full object-cover ${blur}`} />;
       break;
     case "voice":
     case "audio":
-      return <audio src={media.url} controls className="max-w-full" />;
+      return <audio key={load.attempt} src={media.url} onLoadedMetadata={load.onLoaded} onError={load.onFailed} controls className="max-w-full" />;
     default:
       return (
         <a href={media.url} target="_blank" rel="noopener noreferrer" className="underline text-xs font-semibold">
@@ -88,7 +136,7 @@ function Media({ media }: { media: ChatMedia }) {
   }
 
   return (
-    <div className="relative mb-2 max-w-xs rounded-xl overflow-hidden border border-black/5 bg-slate-50">
+    <div className={`relative mb-2 max-w-xs rounded-xl overflow-hidden border border-black/5 bg-slate-50 ${placeholder}`}>
       {el}
       {!revealed && (
         <button

@@ -1,22 +1,21 @@
 // src/components/TgsSticker.tsx
 //
 // Renders Telegram animated stickers (.tgs = gzipped Lottie JSON) from a URL.
-// Falls back to the static thumbnail, then to the sticker's emoji.
+// If it can't, onFailed says so and the chat shows the thumbnail or emoji, with a way to try again.
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import lottie from "lottie-web";
 import { gunzipSync } from "fflate";
 
 interface TgsStickerProps {
   url: string;
-  thumbUrl?: string;
-  emoji?: string;
+  onLoaded?: () => void;
+  onFailed?: () => void;
   className?: string;
 }
 
-export default function TgsSticker({ url, thumbUrl, emoji, className }: TgsStickerProps) {
+export default function TgsSticker({ url, onLoaded, onFailed, className }: TgsStickerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [error, setError] = useState(false);
 
   useEffect(() => {
     if (!containerRef.current || !url) return;
@@ -39,9 +38,10 @@ export default function TgsSticker({ url, thumbUrl, emoji, className }: TgsStick
           autoplay: true,
           animationData: json,
         });
+        onLoaded?.();
       } catch (e) {
         console.error("[TGS-RENDER-ERROR]", e);
-        if (!cancelled) setError(true);
+        if (!cancelled) onFailed?.();
       }
     })();
 
@@ -50,11 +50,6 @@ export default function TgsSticker({ url, thumbUrl, emoji, className }: TgsStick
       anim?.destroy();
     };
   }, [url]);
-
-  if (error) {
-    if (thumbUrl) return <img src={thumbUrl} alt={emoji || "sticker"} className={className || "w-32 h-32 object-contain"} />;
-    return <span className="text-5xl select-none">{emoji || "🙂"}</span>;
-  }
 
   return <div ref={containerRef} className={className || "w-32 h-32 flex items-center justify-center"} />;
 }
