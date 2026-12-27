@@ -4,6 +4,7 @@
 // app; the server decides what each role may see and do (/api/admin/*).
 
 import { brandName } from "../lib/brand";
+import CoinsTab from "./CoinsTab";
 import BotStore from "./BotStore";
 import NetworkNumbers from "./NetworkNumbers";
 import { explainPeerError } from "./federationText";
@@ -19,7 +20,7 @@ import {
   Megaphone,
   MessageSquare,
   RefreshCw,
-  ScrollText,
+  Coins, ScrollText,
   Search,
   Settings,
   Shield,
@@ -97,7 +98,7 @@ function UserBadges({ u }: { u: UserRow }) {
 
 // ---------------------------------------------------------------------------
 
-type Tab = "overview" | "setup" | "users" | "reports" | "shoutouts" | "rooms" | "bots" | "peers" | "audit" | "tools";
+type Tab = "overview" | "setup" | "users" | "reports" | "shoutouts" | "rooms" | "bots" | "coins" | "peers" | "audit" | "tools";
 const TABS: { id: Tab; label: string; icon: typeof Home; admin?: boolean }[] = [
   { id: "overview", label: "Overview", icon: Activity },
   { id: "users", label: "Users", icon: Users },
@@ -105,6 +106,7 @@ const TABS: { id: Tab; label: string; icon: typeof Home; admin?: boolean }[] = [
   { id: "shoutouts", label: "Shoutouts", icon: Megaphone },
   { id: "rooms", label: "Rooms & games", icon: MessageSquare },
   { id: "bots", label: "Bots", icon: Bot },
+  { id: "coins", label: "Coins", icon: Coins, admin: true },
   { id: "peers", label: "Federation", icon: Globe2 },
   { id: "audit", label: "Audit log", icon: ScrollText },
   { id: "tools", label: "Tools", icon: Wrench },
@@ -195,6 +197,7 @@ export default function AdminApp() {
         {tab === "tools" && <ToolsTab />}
         {tab === "rooms" && <RoomsTab onOpen={setOpenUser} notify={notify} />}
         {tab === "bots" && <BotsTab me={me} notify={notify} onOpen={setOpenUser} />}
+        {tab === "coins" && me.role === "admin" && <CoinsTab notify={notify} />}
         {tab === "peers" && <PeersTab me={me} notify={notify} />}
         {tab === "audit" && <AuditTab onOpen={setOpenUser} />}
       </main>

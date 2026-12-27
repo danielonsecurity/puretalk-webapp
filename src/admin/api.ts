@@ -25,6 +25,7 @@ export const ERRORS: Record<string, string> = {
   store_full: "That's as many bots as can run here. Switch one off first.",
   name_required: "Give it a name of at least 2 letters.",
   name_reserved: "That name is reserved. Pick another.",
+  bad_amount: "One of the numbers can't be used.",
   staff_only: "This page is for moderators and admins.",
   admin_only: "Only the admin can do that.",
   cannot_act_on_staff: "Moderators can't act on other staff.",
