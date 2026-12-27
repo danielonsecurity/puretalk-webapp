@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">PureTalk</string>
+    <string name="channel_messages">Messages</string>
+    <string name="channel_connection">Staying connected</string>
+    <string name="new_message">New message</string>
+    <string name="connected">Connected for new messages</string>
+    <string name="turn_off">Turn off</string>
+    <string name="no_app">No app on this phone can open %1$s</string>
+</resources>

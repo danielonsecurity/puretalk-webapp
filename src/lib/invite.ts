@@ -1,6 +1,8 @@
 // The code in a link the server's admin (#invite=…) or host (#setup=…) gave out. It comes
 // after a #, so it never reaches server logs. Kept for this tab until an account is made.
-const KEY = "puretalk_invite";
+import { serverKey } from "./server";
+
+const KEY = serverKey("puretalk_invite"); // it counts on one server only
 
 /** Once, before the app starts: takes the code out of the address. */
 export function takeInviteFromUrl(): void {

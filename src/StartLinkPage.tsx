@@ -6,8 +6,8 @@
 
 import { BrandLogo, brandName } from "./lib/brand";
 import { useEffect, useState } from "react";
+import { API_ORIGIN, serverKey } from "./lib/server";
 
-const API_ORIGIN = ((import.meta.env.VITE_API_URL as string | undefined) || "").replace(/\/$/, "");
 export const PENDING_START_KEY = "puretalk_pending_start";
 
 function describe(payload: string): string {
@@ -29,7 +29,7 @@ export default function StartLinkPage({ payload }: { payload: string }) {
 
   const continueInBrowser = () => {
     try {
-      localStorage.setItem(PENDING_START_KEY, payload);
+      localStorage.setItem(serverKey(PENDING_START_KEY), payload);
     } catch {}
     location.href = "/";
   };

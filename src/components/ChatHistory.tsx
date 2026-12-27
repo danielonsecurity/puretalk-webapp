@@ -4,6 +4,7 @@
 // partner / lounge messages as bubbles, system notices as pills, plus media,
 // stickers, dice, spoilers and reply quotes.
 
+import { webLink } from "../lib/server";
 import { brandName } from "../lib/brand";
 import React, { useEffect, useRef, useState } from "react";
 import { ArrowDown, Reply, RotateCw, Sparkles } from "lucide-react";
@@ -130,7 +131,7 @@ function Media({ media }: { media: ChatMedia }) {
       return <audio key={load.attempt} src={media.url} onLoadedMetadata={load.onLoaded} onError={load.onFailed} controls className="max-w-full" />;
     default:
       return (
-        <a href={media.url} target="_blank" rel="noopener noreferrer" className="underline text-xs font-semibold">
+        <a href={webLink(media.url)} target="_blank" rel="noopener noreferrer" className="underline text-xs font-semibold">
           📎 {media.name || "Download file"}
         </a>
       );
@@ -259,7 +260,7 @@ export default function ChatHistory({
                     <div className="flex flex-wrap justify-center gap-1.5 max-w-[85%]">
                       {buttons.flat().map((b, i) =>
                         b.url ? (
-                          <a key={i} href={b.url} target="_blank" rel="noopener noreferrer" className="px-3 py-1.5 rounded-full bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold">
+                          <a key={i} href={webLink(b.url)} target="_blank" rel="noopener noreferrer" className="px-3 py-1.5 rounded-full bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold">
                             {b.text} ↗
                           </a>
                         ) : (
@@ -335,7 +336,7 @@ export default function ChatHistory({
                               b.url ? (
                                 <a
                                   key={i}
-                                  href={b.url}
+                                  href={webLink(b.url)}
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   className="flex-1 text-center py-2.5 px-3 bg-slate-100 hover:bg-indigo-50 text-indigo-700 rounded-xl text-[13px] font-semibold"

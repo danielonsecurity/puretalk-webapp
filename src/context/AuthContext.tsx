@@ -1,4 +1,5 @@
 import { forgetInvite, invite } from "../lib/invite";
+import { session } from "../lib/server";
 import React, { createContext, useContext, useState, useEffect } from "react";
 import { apiRequest, isLoggedOut } from "../services/api";
 
@@ -36,7 +37,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
 
   useEffect(() => {
     async function initSession() {
-      const storedSession = localStorage.getItem("puretalk_session_id");
+      const storedSession = session.id();
       if (storedSession) {
         try {
           const data = await apiRequest("/auth/me");
@@ -56,8 +57,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   }, []);
 
   const logout = () => {
-    localStorage.removeItem("puretalk_session_id");
-    localStorage.removeItem("puretalk_user_id");
+    session.clear();
     setUser(null);
   };
 
@@ -67,8 +67,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         method: "POST",
         body: JSON.stringify({ age, nsfwEnabled: nsfw, invite: invite()?.code }),
       });
-      localStorage.setItem("puretalk_session_id", data.session_id);
-      localStorage.setItem("puretalk_user_id", data.user_id);
+      session.save(data.session_id, data.user_id);
       setUser({
         id: data.user_id,
         username: data.username,
@@ -96,9 +95,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     });
     forgetInvite();
 
-    // 🎯 Log in immediately by saving credentials to localStorage
-    localStorage.setItem("puretalk_session_id", data.session_id);
-    localStorage.setItem("puretalk_user_id", data.user_id);
+    // 🎯 Log in immediately by saving the session
+    session.save(data.session_id, data.user_id);
 
     setUser({
       id: data.user_id,
@@ -113,8 +111,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       method: "POST",
       body: JSON.stringify({ email, password }),
     });
-    localStorage.setItem("puretalk_session_id", data.session_id);
-    localStorage.setItem("puretalk_user_id", data.user_id);
+    session.save(data.session_id, data.user_id);
     setUser({
       id: data.user_id,
       username: data.username,
@@ -131,8 +128,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       method: "POST",
       body: JSON.stringify({ ...payload, invite: invite()?.code }),
     });
-    localStorage.setItem("puretalk_session_id", data.session_id);
-    localStorage.setItem("puretalk_user_id", data.user_id);
+    session.save(data.session_id, data.user_id);
     setUser({
       id: data.user_id,
       username: data.username,

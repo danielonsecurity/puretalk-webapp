@@ -4,6 +4,7 @@
 // Allow-list based: unknown tags are unwrapped to their text, attributes are
 // dropped except a vetted href. Nothing is ever passed to innerHTML.
 
+import { API_ORIGIN, isOwnAddress } from "./server";
 import React, { useState } from "react";
 
 const TAGS: Record<string, string> = {
@@ -51,10 +52,10 @@ export interface RenderOptions {
 
 export function parseDeepLink(href: string, botUsername?: string | null): string | null {
   try {
-    const u = new URL(href, location.origin);
+    const u = new URL(href, API_ORIGIN || location.origin);
     // PureTalk's own share links: <web app>/start/<payload>
     const own = /^\/start\/(.+)$/.exec(u.pathname);
-    if (own && (u.origin === location.origin || /(^|\.)puretalk\.chat$/.test(u.hostname))) return decodeURIComponent(own[1]);
+    if (own && (isOwnAddress(u.origin) || /(^|\.)puretalk\.chat$/.test(u.hostname))) return decodeURIComponent(own[1]);
     if (u.host !== "t.me" && u.host !== "telegram.me") return null;
     const name = u.pathname.replace(/^\//, "");
     if (botUsername && name.toLowerCase() !== botUsername.toLowerCase()) return null;

@@ -8,6 +8,8 @@
 // mode="link": attaches Telegram to the account that's logged in (setup wizard,
 // profile) instead of logging in.
 
+import { IS_APP, webLink } from "../lib/server";
+import { openLink } from "../lib/native";
 import { useEffect, useRef, useState } from "react";
 import { Loader2, Send } from "lucide-react";
 import { apiRequest } from "../services/api";
@@ -35,11 +37,14 @@ export default function TelegramLoginButton({
 
   const start = async () => {
     // Open the window first (inside the click), so it isn't blocked as a pop-up.
-    const win = window.open("about:blank", "_blank");
+    const win = IS_APP ? null : window.open("about:blank", "_blank");
     try {
       const res = await apiRequest("/auth/telegram/start", { method: "POST", body: JSON.stringify({ link: mode === "link" }) });
-      if (win) win.location.href = res.url;
-      else window.location.href = res.url;
+      const url = webLink(res.url);
+      if (!url) throw new Error("That didn't work. Try again.");
+      if (IS_APP) openLink(url);
+      else if (win) win.location.href = url;
+      else window.location.href = url;
       setWaiting(true);
       const until = Date.now() + (res.expires_in || 600) * 1000;
       timer.current = window.setInterval(async () => {

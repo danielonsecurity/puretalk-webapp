@@ -12,13 +12,12 @@ import TelegramLoginButton from "../components/TelegramLoginButton";
 import { explainPeerError } from "./federationText";
 import { ConnectionCheck } from "./ConnectionCheck";
 import { admin } from "./api";
+import { API_ORIGIN, session } from "../lib/server";
 import { useEffect, useMemo, useState } from "react";
 import { Check, ExternalLink, Loader2, Plus, Send, Trash2 } from "lucide-react";
 
-const API_ORIGIN = ((import.meta.env.VITE_API_URL as string | undefined) || "").replace(/\/$/, "");
-
 async function api<T = any>(method: string, path: string, body?: unknown): Promise<T> {
-  const token = localStorage.getItem("puretalk_session_id") || "";
+  const token = session.id() || "";
   const res = await fetch(`${API_ORIGIN}/api/admin/setup${path}`, {
     method,
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },

@@ -4,7 +4,7 @@
 // Setup → Brand; server: src/config/brand.js). Kept in localStorage, so the next
 // visit starts with the right look. brandName() is for text, <BrandLogo> for the logo.
 
-import { API_ORIGIN } from "../services/api";
+import { addOwnAddress, mediaUrl, serverKey, setSite } from "./server";
 import { getInstanceConfig } from "./instance";
 
 export type Brand = {
@@ -18,7 +18,7 @@ export type Brand = {
   custom: boolean;
 };
 
-const KEY = "puretalk_brand";
+const KEY = serverKey("puretalk_brand");
 const PLAIN: Brand = { name: "PureTalk", tagline: null, welcome: null, color: null, topic: null, languages: [], logo: null, custom: false };
 let current: Brand = PLAIN;
 let network = true;
@@ -28,7 +28,7 @@ export const brand = () => current;
 export const brandName = () => current.name;
 export const inNetwork = () => network;
 /** The logo's address, or null: no logo of its own. */
-export const brandLogo = () => (current.logo ? API_ORIGIN + current.logo : current.custom ? null : "/logo.svg");
+export const brandLogo = () => (current.logo ? mediaUrl(current.logo) : current.custom ? null : "/logo.svg");
 
 // --- colour: the server's accent in place of indigo, for light and dark -------------------
 
@@ -93,6 +93,8 @@ export async function startWithBrand(render: () => void) {
   } catch {}
   if (known) render();
   const loading = getInstanceConfig().then((c) => {
+    addOwnAddress(c.webapp_url);
+    setSite(c.webapp_url);
     if (c.network !== undefined) network = c.network;
     if (c.brand) setBrand(c.brand);
     else render();

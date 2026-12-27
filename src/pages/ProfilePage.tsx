@@ -1,4 +1,8 @@
 // src/pages/ProfilePage.tsx — you: profile, appearance, notifications, account.
+import { adminLink, API_ORIGIN, AT_HOME, IS_APP, session } from "../lib/server";
+import { notifyState, turnOffNotifications, turnOnNotifications } from "../lib/native";
+import ServerPicker from "../components/ServerPicker";
+import { inNetwork } from "../lib/brand";
 import { useEffect, useState } from "react";
 import { Bell, Globe, LogOut, Monitor, Moon, Shield, Sun, Trash2 } from "lucide-react";
 import { Avatar, Badge, Button, Card, Segmented, Toggle } from "../ui/primitives";
@@ -27,6 +31,7 @@ export default function ProfilePage({
   onLogout,
   onDeleted,
   onAction,
+  busy,
 }: {
   nickname: string;
   userId: string;
@@ -40,16 +45,25 @@ export default function ProfilePage({
   onLogout: () => void;
   onDeleted: () => void;
   onAction: (data: string) => void;
+  /** In a chat or searching. */
+  busy: boolean;
 }) {
   const { choice, setTheme } = useTheme();
   const nsfwAllowed = useNsfwAllowed();
   const [form, setForm] = useState({ nickname, age: profile.age ? String(profile.age) : "", gender: profile.gender, bio: profile.bio, country: profile.country, nsfw: profile.nsfw });
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState<string | null>(null);
-  const [notif, setNotif] = useState(typeof Notification !== "undefined" ? Notification.permission : "denied");
+  const [notif, setNotif] = useState(notifyState);
   useEffect(() => {
     setForm({ nickname, age: profile.age ? String(profile.age) : "", gender: profile.gender, bio: profile.bio, country: profile.country, nsfw: profile.nsfw });
   }, [nickname, profile.age, profile.gender, profile.bio, profile.country, profile.nsfw]);
+
+  // Changed in Android's settings, or answered there.
+  useEffect(() => {
+    const changed = () => setNotif(notifyState());
+    window.addEventListener("puretalk-notify", changed);
+    return () => window.removeEventListener("puretalk-notify", changed);
+  }, []);
 
   const age = parseInt(form.age, 10);
   const save = async () => {
@@ -161,19 +175,41 @@ export default function ProfilePage({
           <div className="mr-auto">
             <div className="text-sm font-semibold text-slate-800">Notifications</div>
             <div className="text-xs text-slate-500">
-              {notif === "granted" ? "On: new messages while this tab is in the background." : notif === "denied" ? "Blocked in your browser settings." : "Get a ping for new messages while you're away."}
+              {IS_APP
+                ? notif === "on"
+                  ? "On: PureTalk stays connected in the background. Uses some battery."
+                  : notif === "blocked"
+                    ? "Blocked. Allow notifications for PureTalk in Android's settings."
+                    : "Stay connected in the background and get a ping for new messages."
+                : notif === "on"
+                  ? "On: new messages while this tab is in the background."
+                  : notif === "blocked"
+                    ? "Blocked in your browser settings."
+                    : "Get a ping for new messages while you're away."}
             </div>
           </div>
-          {notif === "default" && (
-            <Button size="sm" onClick={() => Notification.requestPermission().then(setNotif)}>
+          {notif !== "on" && (notif === "off" || IS_APP) && (
+            <Button size="sm" onClick={() => turnOnNotifications().then(setNotif)}>
               Turn on
+            </Button>
+          )}
+          {notif === "on" && IS_APP && (
+            <Button size="sm" onClick={() => setNotif(turnOffNotifications())}>
+              Turn off
             </Button>
           )}
         </Card>
 
+        {(IS_APP || !AT_HOME || inNetwork()) && (
+          <div className="space-y-2">
+            <ServerPicker busy={busy} />
+            <p className="text-xs text-slate-500 px-1">Switch to an account on another server. You stay signed in here. To meet its people with this account, visit it instead, below.</p>
+          </div>
+        )}
+
         <Card className="divide-y divide-slate-100">
-          <Row icon={<Globe className="w-5 h-5" />} title="Other servers" text="Visit rooms on connected PureTalk servers" onClick={() => onAction("fed_menu")} />
-          {isStaff && <Row icon={<Shield className="w-5 h-5" />} title="Admin panel" text="Moderation and server setup" href="/admin" />}
+          <Row icon={<Globe className="w-5 h-5" />} title="Visit other servers" text="Visit rooms on connected PureTalk servers" onClick={() => onAction("fed_menu")} />
+          {isStaff && <Row icon={<Shield className="w-5 h-5" />} title="Admin panel" text="Moderation and server setup" link={adminLink()} />}
           <Row icon={<LogOut className="w-5 h-5" />} title="Log out" text={accountStatus === "guest" ? "Guests can't log back in" : "On this device"} onClick={onLogout} danger />
           <DeleteAccount onDeleted={onDeleted} />
         </Card>
@@ -196,10 +232,9 @@ function DeleteAccount({ onDeleted }: { onDeleted: () => void }) {
     setBusy(true);
     setError("");
     try {
-      const api = ((import.meta.env.VITE_API_URL as string | undefined) || "").replace(/\/$/, "");
-      const res = await fetch(`${api}/api/auth/delete-account`, {
+      const res = await fetch(`${API_ORIGIN}/api/auth/delete-account`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${localStorage.getItem("puretalk_session_id") || ""}` },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.id() || ""}` },
         body: JSON.stringify({ confirm: typed.trim().toUpperCase(), password: password || undefined }),
       });
       if (res.ok) return onDeleted();
@@ -243,7 +278,7 @@ function DeleteAccount({ onDeleted }: { onDeleted: () => void }) {
   );
 }
 
-function Row({ icon, title, text, onClick, href, danger }: { icon: React.ReactNode; title: string; text: string; onClick?: () => void; href?: string; danger?: boolean }) {
+function Row({ icon, title, text, onClick, link, danger }: { icon: React.ReactNode; title: string; text: string; onClick?: () => void; link?: { href: string; target?: string; rel?: string }; danger?: boolean }) {
   const body = (
     <>
       <span className={danger ? "text-red-500" : "text-slate-400"}>{icon}</span>
@@ -254,8 +289,8 @@ function Row({ icon, title, text, onClick, href, danger }: { icon: React.ReactNo
     </>
   );
   const cls = "w-full flex items-center gap-3 p-4 hover:bg-slate-50 first:rounded-t-2xl last:rounded-b-2xl";
-  return href ? (
-    <a href={href} className={cls}>
+  return link ? (
+    <a {...link} className={cls}>
       {body}
     </a>
   ) : (

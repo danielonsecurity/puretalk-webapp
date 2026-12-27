@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { BrandLogo } from "../lib/brand";
+import { session } from "../lib/server";
 import { apiRequest } from "../services/api";
 
 /** The link to set a new password (#reset=…), from an email or the admin. */
@@ -15,8 +16,7 @@ export default function ResetPasswordPage({ code }: { code: string }) {
     setError("");
     try {
       const r = await apiRequest("/auth/reset-password", { method: "POST", body: JSON.stringify({ code, password }) });
-      localStorage.setItem("puretalk_session_id", r.session_id);
-      localStorage.setItem("puretalk_user_id", r.user_id);
+      session.save(r.session_id, r.user_id);
       window.location.replace("/");
     } catch (err: any) {
       setError(err.message || "That didn't work. Try again.");

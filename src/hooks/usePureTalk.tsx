@@ -1,3 +1,4 @@
+import { session } from "../lib/server";
 import { apiRequest } from "../services/api";
 
 export function usePureTalkApi() {
@@ -6,7 +7,7 @@ export function usePureTalkApi() {
     endpoint: string,
     body?: any,
   ) => {
-    const token = localStorage.getItem("puretalk_session_id");
+    const token = session.id();
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
     };

@@ -5,7 +5,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { ExternalLink, Loader2, Users } from "lucide-react";
-import { apiRequest } from "../services/api";
+import { API_ORIGIN, apiRequest } from "../services/api";
+import { goTo } from "../lib/servers";
 import { Badge, Card } from "../ui/primitives";
 
 type Listed = {
@@ -43,6 +44,14 @@ export default function ServersPage() {
       () => setFailed(true),
     );
   }, []);
+  const [going, setGoing] = useState("");
+  const [problem, setProblem] = useState<{ name: string; text: string } | null>(null);
+  const join = async (s: Listed) => {
+    setGoing(s.name);
+    const text = await goTo(s.here ? API_ORIGIN : s.url);
+    setProblem(text ? { name: s.name, text } : null);
+    setGoing("");
+  };
   const langs = useMemo(() => [...new Set((servers || []).flatMap((s) => s.languages))].sort((a, b) => languageName(a).localeCompare(languageName(b))), [servers]);
   const shown = (servers || []).filter((s) => !lang || s.languages.includes(lang));
 
@@ -93,9 +102,17 @@ export default function ServersPage() {
                 {s.rooms != null && <span>{s.rooms} rooms</span>}
                 {s.languages.length > 0 && <span>{s.languages.map(languageName).join(", ")}</span>}
               </div>
-              <a href={s.here ? "/" : safe(s.url)} rel="noreferrer" className="mt-auto pt-2 text-sm font-semibold text-indigo-600 flex items-center gap-1">
-                Open {s.title} {!s.here && <ExternalLink className="w-3.5 h-3.5" />}
-              </a>
+              <div className="mt-auto pt-2 flex items-center gap-4 text-sm font-semibold text-indigo-600">
+                <button type="button" onClick={() => join(s)} className="flex items-center gap-1.5">
+                  {going === s.name && <Loader2 className="w-3.5 h-3.5 animate-spin" />} Use it here
+                </button>
+                {!s.here && (
+                  <a href={safe(s.url)} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-slate-500">
+                    Its own site <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                )}
+              </div>
+              {problem?.name === s.name && <p role="alert" className="text-xs text-red-600">{problem.text}</p>}
             </Card>
           ))}
         </div>

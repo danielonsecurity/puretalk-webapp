@@ -1,9 +1,9 @@
 // src/admin/api.ts: the staff API (/api/admin/*), with readable errors.
 
-const API_ORIGIN = ((import.meta.env.VITE_API_URL as string | undefined) || "").replace(/\/$/, "");
+import { API_ORIGIN, session } from "../lib/server";
 
 export async function admin<T = any>(method: string, path: string, body?: unknown): Promise<T> {
-  const token = localStorage.getItem("puretalk_session_id") || "";
+  const token = session.id() || "";
   const res = await fetch(`${API_ORIGIN}/api/admin${path}`, {
     method,
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },

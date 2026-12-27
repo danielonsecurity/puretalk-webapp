@@ -6,6 +6,8 @@
 // edited or deleted. This hook keeps that chat in sync, including replay of
 // anything missed while disconnected.
 
+import { API_ORIGIN, mediaUrl } from "../lib/server";
+import { openLink } from "../lib/native";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { clearChat, loadChat, saveChat } from "../lib/savedChat";
 
@@ -78,9 +80,11 @@ type Handlers = {
 
 const MAX_MESSAGES = 300;
 
+/** Media paths are on the server in use, which may not be where this page came from. */
+const ownMedia = (m: ChatMessage): ChatMessage => (m.media ? { ...m, media: { ...m.media, url: mediaUrl(m.media.url), thumb_url: mediaUrl(m.media.thumb_url) } } : m);
+
 function wsUrl() {
-  const api = import.meta.env.VITE_API_URL as string | undefined;
-  const base = api ? api.replace(/^http/, "ws").replace(/\/$/, "") : `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}`;
+  const base = API_ORIGIN ? API_ORIGIN.replace(/^http/, "ws") : `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}`;
   return `${base}/api/ws`;
 }
 
@@ -104,7 +108,7 @@ export function usePureTalkSocket(sessionId: string | null, handlers: Handlers =
       for (const m of incoming) {
         revRef.current = Math.max(revRef.current, m.rev || 0);
         if ((m as any).deleted) next.delete(m.message_id);
-        else next.set(m.message_id, m);
+        else next.set(m.message_id, ownMedia(m));
       }
       if (next.size > MAX_MESSAGES) {
         const keys = [...next.keys()].sort((a, b) => a - b);
@@ -201,7 +205,7 @@ export function usePureTalkSocket(sessionId: string | null, handlers: Handlers =
             setState((s) => (s ? { ...s, reply_keyboard: ev.keyboard } : s));
             break;
           case "callback_answer":
-            if (ev.url) window.open(ev.url, "_blank", "noopener");
+            if (ev.url) openLink(ev.url);
             pushToast(ev.text, ev.show_alert);
             break;
           case "chat_action":

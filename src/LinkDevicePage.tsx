@@ -5,18 +5,11 @@
 
 import { BrandLogo, brandName } from "./lib/brand";
 import { useState } from "react";
-
-const API_ORIGIN = ((import.meta.env.VITE_API_URL as string | undefined) || "").replace(/\/$/, "");
+import { API_ORIGIN, session as login } from "./lib/server";
 
 export default function LinkDevicePage() {
   const code = new URLSearchParams(location.search).get("code") || "";
-  const session = (() => {
-    try {
-      return localStorage.getItem("puretalk_session_id");
-    } catch {
-      return null;
-    }
-  })();
+  const session = login.id();
   const [status, setStatus] = useState<"ask" | "busy" | "done" | "error">("ask");
   const [detail, setDetail] = useState("");
 

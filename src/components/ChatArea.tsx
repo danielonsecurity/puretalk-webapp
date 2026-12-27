@@ -1,5 +1,6 @@
 // src/components/ChatArea.tsx
 
+import { session } from "../lib/server";
 import React, { useRef, useEffect, useState } from "react";
 import ChatHeader from "./ChatHeader";
 import ArcadeDrawer from "./ArcadeDrawer";
@@ -234,7 +235,7 @@ export default function ChatArea(props: ChatAreaProps) {
 
       if (res?.success) {
         alert("Profile saved successfully!");
-        const token = localStorage.getItem("puretalk_session_id");
+        const token = session.id();
         if (token) await syncProfileState(token);
         setNavTab("chat");
       }

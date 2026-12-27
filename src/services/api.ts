@@ -1,13 +1,14 @@
-// Same origin by default ("/api", proxied by Vite in development). Set
-// VITE_API_URL when the API lives on another host (self-hosted instances).
-export const API_ORIGIN = ((import.meta.env.VITE_API_URL as string | undefined) || "").replace(/\/$/, "");
+// Requests to the server in use (lib/server.ts).
+import { API_ORIGIN, session } from "../lib/server";
+
+export { API_ORIGIN };
 const API_BASE = `${API_ORIGIN}/api`;
 
 /** The server says this login is over (not: it couldn't be reached). */
 export const isLoggedOut = (e: any) => e?.status === 401;
 
 export async function apiRequest(endpoint: string, options: RequestInit = {}) {
-  const sessionId = localStorage.getItem("puretalk_session_id");
+  const sessionId = session.id();
   const headers = new Headers(options.headers);
 
   if (sessionId) {
@@ -19,7 +20,6 @@ export async function apiRequest(endpoint: string, options: RequestInit = {}) {
     headers.set("Content-Type", "application/json");
   }
 
-  // Requests route to VITE_API_URL locally, or to the same host in production
   const response = await fetch(`${API_BASE}${endpoint}`, {
     ...options,
     headers,

@@ -1,0 +1,62 @@
+plugins {
+    id "com.android.application"
+}
+
+// Your release key (android/README.md). Without it the release APK is unsigned, as F-Droid wants it.
+def keystore = new Properties()
+def keystoreFile = rootProject.file("keystore.properties")
+if (keystoreFile.exists()) keystoreFile.withInputStream { keystore.load(it) }
+
+android {
+    namespace = "chat.puretalk.app"
+    compileSdk = 36
+    buildToolsVersion = "36.0.0"
+
+    defaultConfig {
+        applicationId = "chat.puretalk.app"
+        minSdk = 26
+        targetSdk = 36
+        // F-Droid reads these two from here at each v* tag: plain numbers only.
+        versionCode = 1
+        versionName = "1.0.0"
+    }
+    signingConfigs {
+        if (keystoreFile.exists()) release {
+            storeFile = rootProject.file(keystore["storeFile"])
+            storePassword = keystore["storePassword"]
+            keyAlias = keystore["keyAlias"]
+            keyPassword = keystore["keyPassword"] ?: keystore["storePassword"]
+        }
+    }
+    buildTypes {
+        debug {
+            applicationIdSuffix = ".debug"
+        }
+        release {
+            minifyEnabled = false // the reviewed code is the shipped code; there are no libraries to shrink
+            signingConfig = signingConfigs.findByName("release")
+            vcsInfo.include = false // else two builds of the same source differ
+        }
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    // A block encrypted for Google Play; F-Droid refuses APKs that have it.
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
+    lint {
+        warningsAsErrors = false
+        abortOnError = true
+    }
+}
+
+// The web app's files are made by npm, not by Gradle.
+def web = file("src/main/assets/web/index.html")
+tasks.named("preBuild") {
+    doFirst {
+        if (!web.exists()) throw new GradleException("The web app isn't built. In the folder above android/ run: npm ci && npm run build:android")
+    }
+}

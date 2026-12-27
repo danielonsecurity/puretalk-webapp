@@ -1,4 +1,6 @@
-import { BrandLogo, NetworkLink, brand, brandName } from "../lib/brand";
+import ServerPicker from "./ServerPicker";
+import { API_ORIGIN, AT_HOME, IS_APP, session, THROUGH_ANOTHER } from "../lib/server";
+import { BrandLogo, NetworkLink, brand, brandName, inNetwork } from "../lib/brand";
 import React, { useEffect, useState } from "react";
 import { apiRequest } from "../services/api";
 import { useAuth } from "../context/AuthContext";
@@ -139,6 +141,17 @@ export default function StartPage({ onJoin, loading }: StartPageProps) {
           <BrandLogo className="w-40 max-h-40 object-contain" />
         </div>
 
+        {(IS_APP || !AT_HOME || inNetwork()) && step === "welcome" && <ServerPicker />}
+        {THROUGH_ANOTHER && (
+          <p className="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900 text-left">
+            You're using <b>{new URL(API_ORIGIN).host}</b> through the web app of <b>{location.host}</b>. Whoever runs {location.host} could read what you type here, your password included. If you don't trust them,{" "}
+            <a href={API_ORIGIN} target="_blank" rel="noreferrer" className="font-semibold underline">
+              open the server's own site
+            </a>
+            .
+          </p>
+        )}
+
         {/* STEP 1: WELCOME SCREEN */}
         {step === "welcome" && (
           <>
@@ -187,7 +200,7 @@ export default function StartPage({ onJoin, loading }: StartPageProps) {
               </div>
 
               {/* 🎯 SOCIAL LOGIN WIDGETS INTEGRATION CHUNK */}
-              <div className="pt-4 border-t border-slate-100 flex flex-col gap-3">
+              <div hidden={!botUsername && !(googleClientId && AT_HOME && !IS_APP)} className="[&[hidden]]:hidden pt-4 border-t border-slate-100 flex flex-col gap-3">
                 <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">
                   Or Connect via Messenger
                 </p>
@@ -196,15 +209,15 @@ export default function StartPage({ onJoin, loading }: StartPageProps) {
                     <TelegramLoginButton
                       botUsername={botUsername}
                       onSession={(sessionId, userId) => {
-                        localStorage.setItem("puretalk_session_id", sessionId);
-                        localStorage.setItem("puretalk_user_id", userId);
+                        session.save(sessionId, userId);
                         window.location.reload();
                       }}
                       onError={setErrorText}
                     />
                   )}
 
-                  {googleClientId && (
+                  {/* Google only signs in on addresses its admin registered, and isn't in the app (no Google code there). */}
+                  {googleClientId && AT_HOME && !IS_APP && (
                     <GoogleLoginButton
                       clientId={googleClientId}
                       onSuccess={handleGoogleLogin}

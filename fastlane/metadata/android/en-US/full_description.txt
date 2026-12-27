@@ -1,0 +1,23 @@
+Talk to someone new, one on one, or join a room. No phone number and no real name. You can start as a guest, without an account.
+
+PureTalk isn't one company's service. It is a network of connected servers run by different people, each with its own rooms and rules. Pick one from the menu, type the address of any other, or run your own. You can still be matched with people from the other servers.
+
+<b>In the app</b>
+
+* One-on-one chats with someone new, with filters if you like
+* Rooms, events and parties
+* Games played together in the chat
+* Friends, and an account on as many servers as you want
+* Pictures, videos and stickers
+* Light and dark
+
+<b>Privacy</b>
+
+* No trackers, no ads, no Google services
+* The app holds its own pages. Servers only send it messages and pictures, never code
+* Notifications work without a push service: if you turn them on, the app stays connected in the background. Off by default
+* It asks for no access to your contacts, location, camera or files
+
+Some servers have 18+ rooms. They are off unless an adult turns them on.
+
+PureTalk is free software (AGPL): the app, the web app and the server.

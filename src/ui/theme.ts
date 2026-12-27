@@ -1,5 +1,6 @@
 // src/ui/theme.ts — light / dark / follow the system. index.html applies the saved
 // choice before first paint; this keeps it in sync afterwards.
+import { nativeTheme } from "../lib/native";
 import { useCallback, useEffect, useState } from "react";
 
 export type ThemeChoice = "system" | "light" | "dark";
@@ -19,6 +20,7 @@ const systemDark = () => typeof window !== "undefined" && !!window.matchMedia?.(
 function apply(choice: ThemeChoice) {
   const dark = choice === "dark" || (choice === "system" && systemDark());
   document.documentElement.classList.toggle("dark", dark);
+  nativeTheme(dark);
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#0c0d11" : "#ffffff");
 }
 

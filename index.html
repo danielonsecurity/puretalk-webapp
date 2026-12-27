@@ -10,16 +10,9 @@
     <!-- No Referer to other sites: RedGIFs refuses media requests that carry one (403, so a
          blank video), and <video> has no referrerpolicy attribute of its own. -->
     <meta name="referrer" content="same-origin" />
+    <link rel="icon" type="image/svg+xml" href="/logo.svg" />
     <title>PureTalk</title>
-    <script>
-      // Theme before first paint (no flash): saved choice, else the system's.
-      (function () {
-        var t = "system";
-        try { t = localStorage.getItem("pt-theme") || "system"; } catch (e) {}
-        var dark = t === "dark" || (t === "system" && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches);
-        if (dark) document.documentElement.classList.add("dark");
-      })();
-    </script>
+    <script src="/theme.js"></script>
   </head>
   <body>
     <div id="root"></div>

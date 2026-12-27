@@ -1,3 +1,5 @@
+import { adminLink, serverKey, session } from "./lib/server";
+import { nativeSession, notifyMessage, onBack } from "./lib/native";
 import { invite } from "./lib/invite";
 import { brandLogo, brandName } from "./lib/brand";
 import React, { useState, useEffect, useCallback, useRef } from "react";
@@ -39,12 +41,20 @@ export default function App() {
   useTheme(); // keeps light/dark in sync with the saved choice and the system
   const { apiCall } = usePureTalkApi();
 
-  const [sessionId, setSessionId] = useState<string | null>(localStorage.getItem("puretalk_session_id"));
+  const [sessionId, setSessionId] = useState<string | null>(session.id());
   const [loadingOnboarding, setLoadingOnboarding] = useState(false);
   const [lobbies, setLobbies] = useState<Lobby[]>([]);
   const [profile, setProfile] = useState({ age: null as number | null, gender: "a", bio: "", country: "", nsfw: false });
   const [setupCompleted, setSetupCompleted] = useState(true);
   const [page, setPage] = useState<Page>("home");
+  useEffect(() => {
+    onBack(() => {
+      if (!sessionId || page === "home") return false;
+      setPage("home");
+      return true;
+    });
+  }, [sessionId, page]);
+  useEffect(() => nativeSession(!!sessionId), [sessionId]);
   const [showRegister, setShowRegister] = useState(false);
   const [report, setReport] = useState<{ open: boolean; initial: { id?: string; name: string } | null }>({ open: false, initial: null });
   const [roster, setRoster] = useState<RosterMember[]>([]);
@@ -59,8 +69,7 @@ export default function App() {
   }, []);
 
   const logout = useCallback((message?: string) => {
-    localStorage.removeItem("puretalk_session_id");
-    localStorage.removeItem("puretalk_user_id");
+    session.clear();
     setSessionId(null);
     if (message) alert(message);
   }, []);
@@ -80,14 +89,8 @@ export default function App() {
       reason === "account_deleted" ? logout() : logout(reason === "banned_for_spam" ? "⛔ Your account was banned for spamming." : "⚠️ Session ended: your account is active on another device."),
     onIncoming: (m) => {
       if (!(document.hidden || !document.hasFocus())) return;
-      if (!("Notification" in window) || Notification.permission !== "granted") return;
       const body = m.text || (m.media ? "📎 Media" : m.dice ? `${m.dice.emoji} ${m.dice.value}` : "");
-      if (!body) return;
-      const n = new Notification(m.meta?.sender?.name || `${brandName()} 💬`, { body, icon: brandLogo() || undefined, tag: "puretalk" });
-      n.onclick = () => {
-        window.focus();
-        n.close();
-      };
+      if (body) notifyMessage(m.meta?.sender?.name || `${brandName()} 💬`, body, brandLogo());
     },
   });
 
@@ -161,7 +164,7 @@ export default function App() {
     } catch (e) {
       if (isLoggedOut(e)) return logout();
       // A bad connection: stay logged in and ask again.
-      setTimeout(() => localStorage.getItem("puretalk_session_id") === token && loadUserProfile(token), 4000);
+      setTimeout(() => session.id() === token && loadUserProfile(token), 4000);
     }
   }
   // Room counts change: refresh them now and then while the app is open.
@@ -177,8 +180,8 @@ export default function App() {
     if (!sessionId || !socket.connected) return;
     let pending: string | null = null;
     try {
-      pending = localStorage.getItem(PENDING_START_KEY);
-      if (pending) localStorage.removeItem(PENDING_START_KEY);
+      pending = localStorage.getItem(serverKey(PENDING_START_KEY));
+      if (pending) localStorage.removeItem(serverKey(PENDING_START_KEY));
     } catch {}
     if (pending) socket.sendText(`/start ${pending}`);
   }, [sessionId, socket.connected]);
@@ -202,8 +205,7 @@ export default function App() {
     try {
       const res = await apiCall("POST", "/auth/guest", { age, nsfwEnabled: onboardingNsfw, invite: invite()?.code });
       if (res?.session_id) {
-        localStorage.setItem("puretalk_session_id", res.session_id);
-        localStorage.setItem("puretalk_user_id", res.user_id);
+        session.save(res.session_id, res.user_id);
         setSessionId(res.session_id);
         setPage("home");
         setSetupCompleted(true);
@@ -295,7 +297,7 @@ export default function App() {
         accountStatus={accountStatus}
         onComplete={async (profileData) => {
           await apiCall("POST", "/profile/update", { ...profileData, setupCompleted: true });
-          if (setupPending) {
+          if (setupPending && !adminLink().target) {
             location.href = "/admin#setup";
             return;
           }
@@ -310,7 +312,7 @@ export default function App() {
     <>
       {!socket.connected && <div className="bg-amber-100 text-amber-800 text-xs font-semibold text-center py-1.5">Reconnecting…</div>}
       {setupPending && (
-        <a href="/admin#setup" className="bg-amber-400 text-amber-950 text-xs font-semibold flex items-center justify-center gap-2 py-1.5 hover:bg-amber-300">
+        <a {...adminLink("#setup")} className="bg-amber-400 text-amber-950 text-xs font-semibold flex items-center justify-center gap-2 py-1.5 hover:bg-amber-300">
           ⚙️ You're this server's admin. Finish setting it up: rooms, SFW or 18+, Telegram →
         </a>
       )}
@@ -424,6 +426,7 @@ export default function App() {
               location.reload();
             }}
             onAction={runMenu}
+            busy={mode !== "idle"}
           />
         )}
       </AppShell>

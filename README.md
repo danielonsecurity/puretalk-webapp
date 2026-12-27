@@ -19,6 +19,13 @@ npm ci
 VITE_API_URL= npm run build      # same-origin API (the usual setup); output in dist/
 ```
 
+The app uses the server it came from. People can pick another one in the server menu (start page and
+*Me*), where they have a separate account.
+
+## Android
+
+[android/](android/README.md) is the same app for Android phones, for F-Droid or your own releases.
+
 ## Develop
 
 ```sh

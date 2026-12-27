@@ -5,6 +5,7 @@
 // would show. Pagination buttons in the output work. ToolRunner is the same
 // thing for one command, used inline in the user panel.
 
+import { webLink } from "../lib/server";
 import { useEffect, useMemo, useState } from "react";
 import { Loader2, Play, Search } from "lucide-react";
 import { admin } from "./api";
@@ -38,7 +39,7 @@ function OutputView({ result, onPress, busy }: { result: RunResult; onPress: (ca
                 {m.buttons.flat().map((b, j) => {
                   const pressable = !!b.callback_data && b.callback_data.startsWith("admin_");
                   return b.url ? (
-                    <a key={j} href={b.url} target="_blank" rel="noreferrer" className="text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50">
+                    <a key={j} href={webLink(b.url)} target="_blank" rel="noreferrer" className="text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50">
                       {b.text}
                     </a>
                   ) : (
