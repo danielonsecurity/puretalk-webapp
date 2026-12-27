@@ -1,6 +1,6 @@
 // src/pages/ProfilePage.tsx — you: profile, appearance, notifications, account.
 import { useEffect, useState } from "react";
-import { Bell, Globe, LogOut, Monitor, Moon, Shield, Sun } from "lucide-react";
+import { Bell, Globe, LogOut, Monitor, Moon, Shield, Sun, Trash2 } from "lucide-react";
 import { Avatar, Badge, Button, Card, Segmented, Toggle } from "../ui/primitives";
 import { useTheme, type ThemeChoice } from "../ui/theme";
 import { useNsfwAllowed } from "../lib/instance";
@@ -25,6 +25,7 @@ export default function ProfilePage({
   onRegister,
   onResend,
   onLogout,
+  onDeleted,
   onAction,
 }: {
   nickname: string;
@@ -37,6 +38,7 @@ export default function ProfilePage({
   onRegister: () => void;
   onResend: () => void;
   onLogout: () => void;
+  onDeleted: () => void;
   onAction: (data: string) => void;
 }) {
   const { choice, setTheme } = useTheme();
@@ -173,9 +175,71 @@ export default function ProfilePage({
           <Row icon={<Globe className="w-5 h-5" />} title="Other servers" text="Visit rooms on connected PureTalk servers" onClick={() => onAction("fed_menu")} />
           {isStaff && <Row icon={<Shield className="w-5 h-5" />} title="Admin panel" text="Moderation and server setup" href="/admin" />}
           <Row icon={<LogOut className="w-5 h-5" />} title="Log out" text={accountStatus === "guest" ? "Guests can't log back in" : "On this device"} onClick={onLogout} danger />
+          <DeleteAccount onDeleted={onDeleted} />
         </Card>
       </div>
     </div>
+  );
+}
+
+function DeleteAccount({ onDeleted }: { onDeleted: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [typed, setTyped] = useState("");
+  const [password, setPassword] = useState("");
+  const [askPassword, setAskPassword] = useState(false);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  if (!open) return <Row icon={<Trash2 className="w-5 h-5" />} title="Delete my account" text="Your profile, friends, coins and everything else, for good" onClick={() => setOpen(true)} danger />;
+
+  const send = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      const api = ((import.meta.env.VITE_API_URL as string | undefined) || "").replace(/\/$/, "");
+      const res = await fetch(`${api}/api/auth/delete-account`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${localStorage.getItem("puretalk_session_id") || ""}` },
+        body: JSON.stringify({ confirm: typed.trim().toUpperCase(), password: password || undefined }),
+      });
+      if (res.ok) return onDeleted();
+      const data = await res.json().catch(() => ({}));
+      if (data.error === "password_needed") setAskPassword(true);
+      else setError(data.message || "That didn't work. Please try again.");
+    } catch {
+      setError("The server can't be reached. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const input = "mt-1 w-full border border-slate-200 rounded-xl px-3 py-2 text-sm font-normal bg-white text-slate-900";
+  return (
+    <form onSubmit={send} className="p-4 space-y-3">
+      <div className="text-sm font-semibold text-red-600">Delete my account</div>
+      <p className="text-xs text-slate-500">
+        Your profile, friends, coins, Premium, bots and clubs are deleted for good. Nobody can bring them back, not even the admin. Messages you sent disappear from this server within 48 hours. Messages in other people's Telegram
+        stay there.
+      </p>
+      <label className="block text-xs font-semibold text-slate-700">
+        Type DELETE to confirm
+        <input value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" name="confirm-delete" className={input} />
+      </label>
+      {askPassword && (
+        <label className="block text-xs font-semibold text-slate-700">
+          Your password
+          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" autoFocus className={input} />
+        </label>
+      )}
+      {error && <p className="text-xs text-red-600">{error}</p>}
+      <div className="flex gap-2">
+        <button type="submit" disabled={busy || typed.trim().toUpperCase() !== "DELETE" || (askPassword && !password)} className="px-4 py-2 rounded-xl bg-red-600 text-white text-sm font-semibold disabled:opacity-40">
+          Delete for good
+        </button>
+        <button type="button" onClick={() => setOpen(false)} className="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600">
+          Keep it
+        </button>
+      </div>
+    </form>
   );
 }
 

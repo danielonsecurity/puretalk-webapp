@@ -78,10 +78,10 @@ type Handlers = {
 
 const MAX_MESSAGES = 300;
 
-function wsUrl(token: string) {
+function wsUrl() {
   const api = import.meta.env.VITE_API_URL as string | undefined;
   const base = api ? api.replace(/^http/, "ws").replace(/\/$/, "") : `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}`;
-  return `${base}/api/ws?token=${encodeURIComponent(token)}`;
+  return `${base}/api/ws`;
 }
 
 export function usePureTalkSocket(sessionId: string | null, handlers: Handlers = {}) {
@@ -148,7 +148,7 @@ export function usePureTalkSocket(sessionId: string | null, handlers: Handlers =
     let typingTimer: ReturnType<typeof setTimeout> | undefined;
 
     const connect = () => {
-      const ws = new WebSocket(wsUrl(sessionId));
+      const ws = new WebSocket(wsUrl(), ["puretalk", `token.${sessionId}`]); // not in the address: proxies log those;
       wsRef.current = ws;
 
       ws.onopen = () => {

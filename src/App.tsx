@@ -77,7 +77,7 @@ export default function App() {
   const socket = usePureTalkSocket(sessionId, {
     onRoomEvent: () => loadRoster(),
     onTerminated: (reason) =>
-      logout(reason === "banned_for_spam" ? "⛔ Your account was banned for spamming." : "⚠️ Session ended: your account is active on another device."),
+      reason === "account_deleted" ? logout() : logout(reason === "banned_for_spam" ? "⛔ Your account was banned for spamming." : "⚠️ Session ended: your account is active on another device."),
     onIncoming: (m) => {
       if (!(document.hidden || !document.hasFocus())) return;
       if (!("Notification" in window) || Notification.permission !== "granted") return;
@@ -412,6 +412,10 @@ export default function App() {
             }}
             onRegister={() => setShowRegister(true)}
             onResend={() => apiCall("POST", "/auth/resend-verification").then(() => notify("Verification email sent."), (e) => notify(e.message))}
+            onDeleted={() => {
+              logout();
+              location.href = "/";
+            }}
             onLogout={async () => {
               const ok = confirm(accountStatus === "guest" ? "Log out? This is a guest account without a password: you won't be able to log back into it." : `Log out of ${brandName()} on this device?`);
               if (!ok) return;
