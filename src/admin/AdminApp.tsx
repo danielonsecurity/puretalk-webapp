@@ -4,6 +4,7 @@
 // app; the server decides what each role may see and do (/api/admin/*).
 
 import { brandName } from "../lib/brand";
+import BotStore from "./BotStore";
 import NetworkNumbers from "./NetworkNumbers";
 import { explainPeerError } from "./federationText";
 import { ConnectionCheck } from "./ConnectionCheck";
@@ -522,11 +523,9 @@ function BotsTab({ me, notify, onOpen }: { me: Me; notify: (t: string) => void; 
     <>
       <Header title="Bots" onReload={reload} />
       <Failed error={error} />
-      <p className="mb-4 text-sm text-slate-600">
-        A bot is a program that runs somewhere else and logs in here as its own account; this page can't start or stop it. Get
-        ready-made ones from the <a className="font-semibold text-indigo-700 hover:underline" href="https://puretalk.chat/bot-store/" target="_blank" rel="noreferrer">bot store</a>,
-        run them on any computer or ask whoever hosts this server, and allow them here with the link they show when they start.
-      </p>
+      {me.role === "admin" && <BotStore notify={notify} onChange={reload} />}
+      <h2 className="font-bold mb-1">All bots here</h2>
+      <p className="mb-3 text-sm text-slate-600">The ones above, and those members run themselves on their own computers.</p>
       <Card>
         <table className="w-full text-sm">
           <tbody>

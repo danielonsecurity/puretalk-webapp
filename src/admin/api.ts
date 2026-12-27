@@ -16,6 +16,15 @@ export async function admin<T = any>(method: string, path: string, body?: unknow
 
 export const ERRORS: Record<string, string> = {
   unauthorized: "Please log in to the web app first.",
+  store_no_such_bot: "That bot isn't in the store (any more).",
+  store_no_such_room: "One of those rooms isn't on this server.",
+  store_pick_a_room: "Pick at least one room.",
+  store_one_room: "This bot works in one room at a time.",
+  store_setting_missing: "Fill in the settings this bot needs.",
+  store_bad_setting: "One of the settings has something in it that can't be used.",
+  store_full: "That's as many bots as can run here. Switch one off first.",
+  name_required: "Give it a name of at least 2 letters.",
+  name_reserved: "That name is reserved. Pick another.",
   staff_only: "This page is for moderators and admins.",
   admin_only: "Only the admin can do that.",
   cannot_act_on_staff: "Moderators can't act on other staff.",
