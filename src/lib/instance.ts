@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { apiRequest } from "../services/api";
 import type { Brand } from "./brand";
 
-export type InstanceConfig = { name?: string; bot_username?: string | null; webapp_url?: string | null; nsfw?: boolean; brand?: Brand; network?: boolean };
+export type InstanceConfig = { name?: string; bot_username?: string | null; webapp_url?: string | null; nsfw?: boolean; signups?: "open" | "invite" | "setup"; brand?: Brand; network?: boolean };
 
 let loading: Promise<InstanceConfig> | null = null;
 export function getInstanceConfig(): Promise<InstanceConfig> {

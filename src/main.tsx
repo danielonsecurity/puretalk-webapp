@@ -7,7 +7,10 @@ import LinkDevicePage from "./LinkDevicePage.tsx";
 import { AuthProvider } from "./context/AuthContext.tsx"; // Import the AuthProvider
 import ServersPage from "./pages/ServersPage.tsx";
 import { startWithBrand } from "./lib/brand";
+import { takeInviteFromUrl } from "./lib/invite";
 import "./index.css";
+
+takeInviteFromUrl();
 
 const root = ReactDOM.createRoot(document.getElementById("root")!);
 startWithBrand(() => root.render(

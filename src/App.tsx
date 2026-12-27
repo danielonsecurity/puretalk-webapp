@@ -1,3 +1,4 @@
+import { invite } from "./lib/invite";
 import { brandLogo, brandName } from "./lib/brand";
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { loadChat, loadStart, saveStart } from "./lib/savedChat";
@@ -199,7 +200,7 @@ export default function App() {
   async function handleOnboarding(age: number, onboardingNsfw: boolean) {
     setLoadingOnboarding(true);
     try {
-      const res = await apiCall("POST", "/auth/guest", { age, nsfwEnabled: onboardingNsfw });
+      const res = await apiCall("POST", "/auth/guest", { age, nsfwEnabled: onboardingNsfw, invite: invite()?.code });
       if (res?.session_id) {
         localStorage.setItem("puretalk_session_id", res.session_id);
         localStorage.setItem("puretalk_user_id", res.user_id);

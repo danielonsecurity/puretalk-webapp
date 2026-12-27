@@ -1,3 +1,4 @@
+import { forgetInvite, invite } from "../lib/invite";
 import React, { createContext, useContext, useState, useEffect } from "react";
 import { apiRequest, isLoggedOut } from "../services/api";
 
@@ -64,7 +65,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     try {
       const data = await apiRequest("/auth/guest", {
         method: "POST",
-        body: JSON.stringify({ age, nsfwEnabled: nsfw }),
+        body: JSON.stringify({ age, nsfwEnabled: nsfw, invite: invite()?.code }),
       });
       localStorage.setItem("puretalk_session_id", data.session_id);
       localStorage.setItem("puretalk_user_id", data.user_id);
@@ -90,8 +91,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         email,
         password,
         username,
+        invite: invite()?.code,
       }),
     });
+    forgetInvite();
 
     // 🎯 Log in immediately by saving credentials to localStorage
     localStorage.setItem("puretalk_session_id", data.session_id);
@@ -126,7 +129,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   ) => {
     const data = await apiRequest(`/auth/${provider}`, {
       method: "POST",
-      body: JSON.stringify(payload),
+      body: JSON.stringify({ ...payload, invite: invite()?.code }),
     });
     localStorage.setItem("puretalk_session_id", data.session_id);
     localStorage.setItem("puretalk_user_id", data.user_id);

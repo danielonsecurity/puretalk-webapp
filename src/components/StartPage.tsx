@@ -2,6 +2,7 @@ import { BrandLogo, NetworkLink, brand, brandName } from "../lib/brand";
 import React, { useEffect, useState } from "react";
 import { apiRequest } from "../services/api";
 import { useAuth } from "../context/AuthContext";
+import { invite } from "../lib/invite";
 import {
   Loader2,
   ArrowRight,
@@ -22,7 +23,11 @@ export default function StartPage({ onJoin, loading }: StartPageProps) {
 
   const [step, setStep] = useState<
     "welcome" | "age" | "nsfw" | "login" | "register"
-  >("welcome");
+  >(invite()?.kind === "setup" ? "register" : "welcome");
+  // Who may sign up here (config/signups.js on the server).
+  const [signups, setSignups] = useState<string>("open");
+  const link = invite();
+  const closed = (signups === "invite" && !link) || (signups === "setup" && link?.kind !== "setup");
 
   // This server's own bot (if it has one) and whether it allows 18+ content.
   const [botUsername, setBotUsername] = useState<string | null>(null);
@@ -31,9 +36,10 @@ export default function StartPage({ onJoin, loading }: StartPageProps) {
   const [googleClientId, setGoogleClientId] = useState<string>(import.meta.env.VITE_GOOGLE_CLIENT_ID || "");
   useEffect(() => {
     apiRequest("/config")
-      .then((c: { bot_username?: string | null; nsfw?: boolean; google_client_id?: string | null }) => {
+      .then((c: { bot_username?: string | null; nsfw?: boolean; google_client_id?: string | null; signups?: string }) => {
         setBotUsername(c.bot_username || null);
         setNsfwAllowed(c.nsfw !== false);
+        setSignups(c.signups || "open");
         if (c.google_client_id) setGoogleClientId(c.google_client_id);
       })
       .catch(() => {});
@@ -130,15 +136,23 @@ export default function StartPage({ onJoin, loading }: StartPageProps) {
             </div>
 
             <div className="space-y-3">
+              {closed && (
+                <p className="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-sm text-amber-900">
+                  {signups === "setup"
+                    ? "🔧 This server isn't open yet. Its owner sets it up with their setup link."
+                    : "🔒 This server is invite-only. Ask its admin for an invite link. Have an account? Sign in below."}
+                </p>
+              )}
               <button
+                hidden={closed}
                 onClick={() => setStep("age")}
-                className="w-full flex items-center justify-center gap-2 py-4 px-6 rounded-2xl bg-indigo-500 hover:bg-indigo-600 text-white font-bold text-sm tracking-wide shadow-md transition-all"
+                className="[&[hidden]]:hidden w-full flex items-center justify-center gap-2 py-4 px-6 rounded-2xl bg-indigo-500 hover:bg-indigo-600 text-white font-bold text-sm tracking-wide shadow-md transition-all"
               >
                 <span>Continue as Temporary Guest</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className={`grid gap-3 ${closed ? "grid-cols-1" : "grid-cols-2"}`}>
                 <button
                   onClick={() => setStep("login")}
                   className="py-3 px-4 flex items-center justify-center gap-2 rounded-2xl border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold text-xs transition-all"
@@ -147,8 +161,9 @@ export default function StartPage({ onJoin, loading }: StartPageProps) {
                   Sign In
                 </button>
                 <button
+                  hidden={closed}
                   onClick={() => setStep("register")}
-                  className="py-3 px-4 flex items-center justify-center gap-2 rounded-2xl border border-indigo-100 bg-indigo-50/50 text-indigo-700 hover:bg-indigo-50 font-semibold text-xs transition-all"
+                  className="[&[hidden]]:hidden py-3 px-4 flex items-center justify-center gap-2 rounded-2xl border border-indigo-100 bg-indigo-50/50 text-indigo-700 hover:bg-indigo-50 font-semibold text-xs transition-all"
                 >
                   Register Profile
                 </button>
@@ -240,8 +255,13 @@ export default function StartPage({ onJoin, loading }: StartPageProps) {
         {step === "register" && (
           <form onSubmit={handleManualRegister} className="space-y-4 text-left">
             <h2 className="text-2xl font-bold text-center text-slate-800">
-              Register Account
+              {link?.kind === "setup" ? "Set up your server" : "Register Account"}
             </h2>
+            {link?.kind === "setup" && (
+              <p className="text-sm text-slate-500 text-center">
+                This account becomes the admin of this server. The link works once, so don't share it. Next you choose the name, rooms and rules.
+              </p>
+            )}
             <div className="space-y-3">
               <input
                 type="text"

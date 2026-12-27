@@ -33,7 +33,8 @@ type Room = { id: string; name: string; type: "sfw" | "nsfw"; group: string; hin
 type Custom = { id?: string; name: string; type: "sfw" | "nsfw" };
 type Matching = { network: "now" | "wait" | "off"; languages: string[] };
 type SetupView = {
-  settings: { setupDone: boolean; nsfw: boolean; rooms: string[] | null; custom: Custom[]; welcomeBot?: boolean; matching: Matching };
+  settings: { setupDone: boolean; nsfw: boolean; rooms: string[] | null; custom: Custom[]; welcomeBot?: boolean; matching: Matching; signups?: "open" | "invite" };
+  invite?: { web: string; telegram: string | null } | null;
   brand: BrandSettings;
   catalog: Room[];
   telegram: { source: "env" | "web" | null; username: string | null; mode: string };
@@ -126,6 +127,7 @@ export default function SetupWizard({ notify, onDone }: { notify: (t: string) =>
         {step === 1 && (
           <>
             <ContentStep nsfw={nsfw} setNsfw={setNsfw} />
+            <SignupsSetting view={view} setView={setView} notify={notify} />
             <label className="mt-5 flex items-start gap-3 p-4 rounded-xl border border-slate-200 cursor-pointer">
               <input type="checkbox" checked={welcomeBot} onChange={(e) => setWelcomeBot(e.target.checked)} className="mt-1" />
               <span>
@@ -255,6 +257,52 @@ function Choice({ on, onClick, title, children }: { on: boolean; onClick: () => 
       </div>
       <div className="text-sm text-slate-600">{children}</div>
     </button>
+  );
+}
+
+/** Anyone, or only people with the invite link. */
+function SignupsSetting({ view, setView, notify }: { view: SetupView; setView: (v: SetupView) => void; notify: (t: string) => void }) {
+  const [busy, setBusy] = useState(false);
+  const run = async (path: string, body: unknown, done: string) => {
+    setBusy(true);
+    try {
+      setView(await api<SetupView>("POST", path, body));
+      notify(done);
+    } catch (e: any) {
+      notify(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const inviteOnly = view.settings.signups === "invite";
+  const copy = (text: string) => navigator.clipboard.writeText(text).then(() => notify("Copied"), () => notify("Select the link and copy it"));
+  return (
+    <div className="mt-5">
+      <h3 className="font-semibold text-sm mb-2">Who can sign up</h3>
+      <div className="grid md:grid-cols-2 gap-3">
+        <Choice on={!inviteOnly} onClick={() => inviteOnly && !busy && run("", { signups: "open" }, "Anyone can sign up")} title="🌐 Anyone">
+          Whoever finds your server can make an account.
+        </Choice>
+        <Choice on={inviteOnly} onClick={() => !inviteOnly && !busy && run("", { signups: "invite" }, "Only people with your link can sign up")} title="🔒 Invite only">
+          Only people with your invite link. Those who have an account stay.
+        </Choice>
+      </div>
+      {inviteOnly && view.invite && (
+        <div className="mt-3 p-4 rounded-xl border border-slate-200 bg-slate-50 text-sm space-y-2">
+          <div className="font-semibold">Your invite link</div>
+          {[view.invite.web, view.invite.telegram].filter((l): l is string => !!l).map((l) => (
+            <div key={l} className="flex gap-2">
+              <input readOnly value={l} onFocus={(e) => e.target.select()} aria-label="Invite link" className="flex-1 min-w-0 px-3 py-2 rounded-lg border border-slate-200 bg-white font-mono text-xs" />
+              <button onClick={() => copy(l)} className="px-3 py-2 rounded-lg border border-slate-300 bg-white font-semibold text-xs">Copy</button>
+            </div>
+          ))}
+          <p className="text-slate-500">
+            It works for everyone who has it. Got into the wrong hands?{" "}
+            <button disabled={busy} onClick={() => run("/invite", {}, "New link made; the old one no longer works")} className="font-semibold text-indigo-600">Make a new one</button>
+          </p>
+        </div>
+      )}
+    </div>
   );
 }
 
