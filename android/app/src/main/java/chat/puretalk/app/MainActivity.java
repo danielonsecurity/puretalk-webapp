@@ -85,6 +85,9 @@ public class MainActivity extends Activity {
         // Servers needn't know the phone's model and exact Android version.
         s.setUserAgentString(s.getUserAgentString().replaceFirst("\\(Linux;[^)]*\\)", "(Linux; Android 10; K)"));
         WebView.setWebContentsDebuggingEnabled((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0);
+        // Emulators' WebView (software/SwiftShader GPU) often won't composite hardware layers to
+        // the screen; a software layer makes it paint there. Real devices keep full acceleration.
+        if (isEmulator()) web.setLayerType(View.LAYER_TYPE_SOFTWARE, null);
         web.setWebViewClient(new Pages());
         web.setWebChromeClient(new Dialogs());
         web.addJavascriptInterface(new WebBridge(this), "PureTalkAndroid");
@@ -244,6 +247,11 @@ public class MainActivity extends Activity {
     }
 
     // --- the window --------------------------------------------------------------------------
+
+    private static boolean isEmulator() {
+        String hw = Build.HARDWARE, fp = Build.FINGERPRINT, pr = Build.PRODUCT;
+        return hw.contains("ranchu") || hw.contains("goldfish") || fp.contains("generic") || fp.contains("emulator") || pr.contains("sdk");
+    }
 
     /** Colours behind the system bars, and their icons, as in the web app (src/theme.css). */
     void setDark(boolean dark) {
