@@ -22,10 +22,13 @@ export default function StartPage({ onJoin, loading }: StartPageProps) {
   const { loginWithEmail, registerAccount, loginWithSocial } = useAuth();
 
   const [step, setStep] = useState<
-    "welcome" | "age" | "nsfw" | "login" | "register"
+    "welcome" | "age" | "nsfw" | "login" | "register" | "forgot"
   >(invite()?.kind === "setup" ? "register" : "welcome");
   // Who may sign up here (config/signups.js on the server).
   const [signups, setSignups] = useState<string>("open");
+  // "email": the server mails a link for a new password. "admin": it can't, its admin makes one.
+  const [resetBy, setResetBy] = useState("admin");
+  const [sentText, setSentText] = useState("");
   const link = invite();
   const closed = (signups === "invite" && !link) || (signups === "setup" && link?.kind !== "setup");
 
@@ -36,10 +39,11 @@ export default function StartPage({ onJoin, loading }: StartPageProps) {
   const [googleClientId, setGoogleClientId] = useState<string>(import.meta.env.VITE_GOOGLE_CLIENT_ID || "");
   useEffect(() => {
     apiRequest("/config")
-      .then((c: { bot_username?: string | null; nsfw?: boolean; google_client_id?: string | null; signups?: string }) => {
+      .then((c: { bot_username?: string | null; nsfw?: boolean; google_client_id?: string | null; signups?: string; password_reset?: string }) => {
         setBotUsername(c.bot_username || null);
         setNsfwAllowed(c.nsfw !== false);
         setSignups(c.signups || "open");
+        setResetBy(c.password_reset || "admin");
         if (c.google_client_id) setGoogleClientId(c.google_client_id);
       })
       .catch(() => {});
@@ -94,6 +98,19 @@ export default function StartPage({ onJoin, loading }: StartPageProps) {
       window.location.reload(); // Refresh session layout
     } catch (err: any) {
       setErrorText(err.message || "Invalid credentials.");
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleForgot = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthLoading(true);
+    setErrorText("");
+    try {
+      setSentText((await apiRequest("/auth/forgot-password", { method: "POST", body: JSON.stringify({ email }) })).message);
+    } catch (err: any) {
+      setErrorText(err.message || "That didn't work. Try again.");
     } finally {
       setAuthLoading(false);
     }
@@ -239,6 +256,17 @@ export default function StartPage({ onJoin, loading }: StartPageProps) {
                 "Access Dashboard"
               )}
             </button>
+            <button
+              type="button"
+              onClick={() => {
+                setErrorText("");
+                setSentText("");
+                setStep("forgot");
+              }}
+              className="block mx-auto text-xs font-semibold text-indigo-500 hover:underline"
+            >
+              Forgot password?
+            </button>
             <p className="text-center text-xs text-slate-400">
               Need an account?{" "}
               <span
@@ -248,6 +276,38 @@ export default function StartPage({ onJoin, loading }: StartPageProps) {
                 Register
               </span>
             </p>
+          </form>
+        )}
+
+        {/* A NEW PASSWORD */}
+        {step === "forgot" && (
+          <form onSubmit={handleForgot} className="space-y-4 text-left">
+            <h2 className="text-2xl font-bold text-center text-slate-800">Forgot password?</h2>
+            {resetBy !== "email" ? (
+              <p className="text-sm text-slate-500 text-center">This server sends no email. Ask its admin for a link to set a new password.</p>
+            ) : sentText ? (
+              <p role="status" className="text-sm text-slate-600 text-center">{sentText}</p>
+            ) : (
+              <>
+                <p className="text-sm text-slate-500 text-center">We'll email you a link to set a new one.</p>
+                <input
+                  type="email"
+                  required
+                  placeholder="Email Address"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-sm focus:outline-none focus:border-indigo-500 text-slate-800"
+                />
+                {errorText && <p role="alert" className="text-xs text-red-500 font-semibold text-center">{errorText}</p>}
+                <button
+                  type="submit"
+                  disabled={authLoading}
+                  className="w-full py-3 bg-indigo-500 text-white rounded-2xl font-bold text-sm transition-all hover:bg-indigo-600 flex justify-center items-center"
+                >
+                  {authLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Send the link"}
+                </button>
+              </>
+            )}
           </form>
         )}
 

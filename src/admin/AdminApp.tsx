@@ -860,6 +860,7 @@ const ACTIONS: ActionDef[] = [
   { id: "verify", label: "Verify account", show: (u) => u.status !== "registered" },
   { id: "clear_reports", label: "Clear reports", show: (u) => u.reports > 0 },
   { id: "reset_name", label: "Reset nickname" },
+  { id: "reset_password", label: "Password reset link", admin: true, show: (u) => !!u.email && u.role !== "admin", confirm: "Make a link to set a new password? Send it only to the person themselves: whoever opens it gets the account. It works once, for 24 hours." },
   { id: "coins", label: "Give / take coins", admin: true, ask: [{ key: "amount", label: "Coins (negative to take)", type: "number", default: "100" }, { key: "reason", label: "Note to the user" }] },
   { id: "premium", label: "Give premium", admin: true, ask: [{ key: "days", label: "Days", type: "number", default: "30" }] },
   { id: "set_role", label: "Make moderator", admin: true, show: (u) => !u.role && !u.isBot },
@@ -882,7 +883,8 @@ function UserDrawer({ id, me, onClose, notify }: { id: string; me: Me; onClose: 
     if (a.confirm && !confirm(a.confirm)) return;
     setBusy(true);
     try {
-      await admin("POST", `/users/${id}/${a.id}`, params);
+      const r = await admin<{ link?: string }>("POST", `/users/${id}/${a.id}`, params);
+      if (r?.link) prompt("Copy this link and send it to them privately:", r.link);
       notify(`${a.label}: done`);
       reload();
     } catch (e: any) {

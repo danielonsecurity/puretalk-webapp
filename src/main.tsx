@@ -7,15 +7,23 @@ import LinkDevicePage from "./LinkDevicePage.tsx";
 import { AuthProvider } from "./context/AuthContext.tsx"; // Import the AuthProvider
 import ServersPage from "./pages/ServersPage.tsx";
 import { startWithBrand } from "./lib/brand";
-import { takeInviteFromUrl } from "./lib/invite";
+import { takeInviteFromUrl, takeResetFromUrl } from "./lib/invite";
+import ResetPasswordPage from "./pages/ResetPasswordPage.tsx";
 import "./index.css";
 
 takeInviteFromUrl();
+const resetCode = takeResetFromUrl();
+// The link opened in a tab that already has the app: only the part after # changes.
+window.addEventListener("hashchange", () => {
+  if (/^#(invite|setup|reset)=[a-f0-9]{32}$/.test(window.location.hash)) window.location.reload();
+});
 
 const root = ReactDOM.createRoot(document.getElementById("root")!);
 startWithBrand(() => root.render(
   <React.StrictMode>
-    {location.pathname.startsWith("/admin") ? (
+    {resetCode ? (
+      <ResetPasswordPage code={resetCode} />
+    ) : location.pathname.startsWith("/admin") ? (
       <AdminApp />
     ) : location.pathname === "/servers" ? (
       <ServersPage />
