@@ -522,12 +522,17 @@ function BotsTab({ me, notify, onOpen }: { me: Me; notify: (t: string) => void; 
     <>
       <Header title="Bots" onReload={reload} />
       <Failed error={error} />
+      <p className="mb-4 text-sm text-slate-600">
+        A bot is a program that runs somewhere else and logs in here as its own account; this page can't start or stop it. Get
+        ready-made ones from the <a className="font-semibold text-indigo-700 hover:underline" href="https://puretalk.chat/bot-store/" target="_blank" rel="noreferrer">bot store</a>,
+        run them on any computer or ask whoever hosts this server, and allow them here with the link they show when they start.
+      </p>
       <Card>
         <table className="w-full text-sm">
           <tbody>
             {data?.bots.length === 0 && (
               <tr>
-                <td className="p-6 text-center text-slate-500">No bots yet. Users create them with /newbot.</td>
+                <td className="p-6 text-center text-slate-500">No bots yet.</td>
               </tr>
             )}
             {data?.bots.map((b) => (
@@ -541,7 +546,7 @@ function BotsTab({ me, notify, onOpen }: { me: Me; notify: (t: string) => void; 
                   </div>
                 </td>
                 <td className="p-3 text-slate-600">
-                  {b.state}
+                  {b.running === undefined ? b.state : b.running ? "🟢 running" : b.lastSeen ? `⚪ last ran ${ago(b.lastSeen)}` : "⚪ never ran"}
                   {b.room && <div className="text-[11px] text-slate-400">{b.room}</div>}
                 </td>
                 <td className="p-3 text-right">
