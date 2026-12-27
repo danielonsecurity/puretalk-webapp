@@ -4,7 +4,9 @@
 // If it can't, onFailed says so and the chat shows the thumbnail or emoji, with a way to try again.
 
 import { useEffect, useRef } from "react";
-import lottie from "lottie-web";
+// The light build: the full one runs "expressions" from the sticker with eval(), so a sticker
+// from anyone could run code here and take the login.
+import lottie from "lottie-web/build/player/lottie_light_canvas";
 import { gunzipSync } from "fflate";
 
 interface TgsStickerProps {
