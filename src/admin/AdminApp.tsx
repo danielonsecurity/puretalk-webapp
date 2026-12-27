@@ -6,6 +6,7 @@
 import { brandName } from "../lib/brand";
 import NetworkNumbers from "./NetworkNumbers";
 import { explainPeerError } from "./federationText";
+import { ConnectionCheck } from "./ConnectionCheck";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Activity,
@@ -661,6 +662,12 @@ function PeersTab({ me, notify }: { me: Me; notify: (t: string) => void }) {
               </button>
             ))}
           </div>
+
+          {isAdmin && (
+            <div className="mb-5">
+              <ConnectionCheck onDone={reload} />
+            </div>
+          )}
 
           <div className="mb-5">
             <NetworkNumbers />

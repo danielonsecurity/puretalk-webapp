@@ -10,6 +10,7 @@ import { setBrand as showBrand } from "../lib/brand";
 import { forgetInstanceConfig, getInstanceConfig } from "../lib/instance";
 import TelegramLoginButton from "../components/TelegramLoginButton";
 import { explainPeerError } from "./federationText";
+import { ConnectionCheck } from "./ConnectionCheck";
 import { admin } from "./api";
 import { useEffect, useMemo, useState } from "react";
 import { Check, ExternalLink, Loader2, Plus, Send, Trash2 } from "lucide-react";
@@ -447,6 +448,11 @@ function NetworkStep({ notify, matching, setView }: { notify: (t: string) => voi
               {busy && <Loader2 className="w-4 h-4 animate-spin" />} Retry
             </button>
           )}
+        </div>
+      )}
+      {net.mode === "open" && (
+        <div className="mt-4">
+          <ConnectionCheck onDone={load} />
         </div>
       )}
       <div className="mt-4">
