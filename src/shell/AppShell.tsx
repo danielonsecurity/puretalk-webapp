@@ -1,4 +1,5 @@
 // src/shell/AppShell.tsx — navigation: a rail on desktop, tabs at the bottom on phones.
+import { BrandLogo, brand, brandName } from "../lib/brand";
 import React from "react";
 import { Home, MessagesSquare, PartyPopper, Hash, UserRound } from "lucide-react";
 import { cx } from "../ui/primitives";
@@ -46,7 +47,13 @@ export default function AppShell({
     <div className="h-[100dvh] w-full flex bg-slate-50 text-slate-900 overflow-hidden">
       {/* Desktop rail */}
       <nav className="hidden md:flex w-[76px] flex-col items-center py-4 gap-1 bg-white border-r border-slate-200 flex-shrink-0">
-        <div className="w-10 h-10 mb-4 rounded-2xl bg-gradient-to-br from-brand-500 to-brand-violet flex items-center justify-center text-snow text-lg shadow-lift">💬</div>
+        {brand().custom || brand().logo ? (
+          <div className="mb-4" title={brandName()}>
+            <BrandLogo className="w-10 h-10 rounded-2xl object-contain" letter="w-10 h-10 text-lg rounded-2xl shadow-lift" />
+          </div>
+        ) : (
+          <div className="w-10 h-10 mb-4 rounded-2xl bg-gradient-to-br from-brand-500 to-brand-violet flex items-center justify-center text-snow text-lg shadow-lift">💬</div>
+        )}
         {ITEMS.map((it) => (
           <button
             key={it.id}

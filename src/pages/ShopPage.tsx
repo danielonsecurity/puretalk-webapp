@@ -6,6 +6,7 @@
 // src/core/shop.js). Stars purchases aren't on the web yet: they point to the
 // admin (or the Telegram bot).
 
+import { brandName } from "../lib/brand";
 import { useCallback, useEffect, useState } from "react";
 import { Check, Coins, Loader2, X } from "lucide-react";
 import { apiRequest } from "../services/api";
@@ -159,7 +160,7 @@ export default function ShopPage({ onNotice, onAction }: { onNotice: (m: string)
             ) : (
               " (Help → contact the team)"
             )}
-            , or buy it with Telegram Stars in the PureTalk Telegram bot.
+            , or buy it with Telegram Stars in the {brandName()} Telegram bot.
           </p>
           <p>Premium for coins is right here though: 7 days for 5,000 🪙, once a month.</p>
           <div className="flex justify-end">

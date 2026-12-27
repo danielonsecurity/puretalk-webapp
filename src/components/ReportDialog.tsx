@@ -1,4 +1,5 @@
 // src/components/ReportDialog.tsx — report your 1-on-1 partner, or someone in your room.
+import { brandName } from "../lib/brand";
 import { useEffect, useState } from "react";
 import { ShieldAlert } from "lucide-react";
 import { apiRequest } from "../services/api";
@@ -48,7 +49,7 @@ export default function ReportDialog({
     setError(null);
     try {
       const res = await apiRequest("/chat/action", { method: "POST", body: JSON.stringify({ action: "report", reason, target: target.id }) });
-      onDone(res.alreadyReported ? "You already reported them. Thanks, the team is on it." : "Report sent. Thanks for keeping PureTalk safe.");
+      onDone(res.alreadyReported ? "You already reported them. Thanks, the team is on it." : `Report sent. Thanks for keeping ${brandName()} safe.`);
       onClose();
     } catch (e: any) {
       setError(e.message);

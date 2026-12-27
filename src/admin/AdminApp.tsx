@@ -3,6 +3,8 @@
 // The staff panel at /admin. Uses the same login (web session) as the chat
 // app; the server decides what each role may see and do (/api/admin/*).
 
+import { brandName } from "../lib/brand";
+import NetworkNumbers from "./NetworkNumbers";
 import { explainPeerError } from "./federationText";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
@@ -137,7 +139,7 @@ export default function AdminApp() {
       <div className="min-h-screen flex items-center justify-center bg-slate-50 p-6">
         <div className="bg-white border border-slate-200 rounded-2xl p-8 max-w-md text-center shadow-sm">
           <Shield className="w-10 h-10 text-slate-400 mx-auto mb-3" />
-          <h1 className="font-bold text-slate-800 mb-2">PureTalk admin</h1>
+          <h1 className="font-bold text-slate-800 mb-2">{brandName()} admin</h1>
           <p className="text-sm text-slate-500 mb-4">{error}</p>
           <a href="/" className="text-indigo-600 font-semibold text-sm">
             Go to the app
@@ -152,7 +154,7 @@ export default function AdminApp() {
       <nav className="md:w-56 bg-white border-b md:border-b-0 md:border-r border-slate-200 flex md:flex-col overflow-x-auto">
         <div className="hidden md:block px-4 py-5 border-b border-slate-100">
           <div className="font-bold flex items-center gap-2">
-            <Shield className="w-5 h-5 text-indigo-600" /> PureTalk admin
+            <Shield className="w-5 h-5 text-indigo-600" /> {brandName()} admin
           </div>
           <div className="text-xs text-slate-500 mt-1">
             {me.name} · {me.role}
@@ -569,8 +571,11 @@ type Peer = {
   public_key: string;
   last_seen: number;
   visitors: number;
+  hidden: number;
+  blocked_by: string | null;
+  block_reason: string | null;
 };
-type PeerList = { peers: Peer[]; mode: "open" | "private"; self: { name: string; url: string | null }; active: number };
+type PeerList = { listed: boolean; shareBlocks: boolean; followBlocks: string[]; peers: Peer[]; mode: "open" | "private"; self: { name: string; url: string | null }; active: number };
 
 const SOURCE_LABEL: Record<Peer["source"], string> = {
   seed: "the main PureTalk server",
@@ -596,7 +601,14 @@ function PeersTab({ me, notify }: { me: Me; notify: (t: string) => void }) {
       setBusy(false);
     }
   };
-  const set = (name: string, status: string) => run(() => admin("POST", `/peers/${encodeURIComponent(name)}`, { status }), `${name}: ${status}`);
+  const set = (name: string, status: string) => {
+    const reason = status === "blocked" ? prompt(`Block ${name}? Nobody here will meet its people any more. A short reason (optional, others see it if you share your blocks):`, "") : undefined;
+    if (reason === null) return;
+    run(() => admin("POST", `/peers/${encodeURIComponent(name)}`, { status, reason }), `${name}: ${status}`);
+  };
+  const hide = (name: string, hidden: boolean) => run(() => admin("POST", `/peers/${encodeURIComponent(name)}`, { hidden }), hidden ? `${name} is no longer listed` : `${name} is listed again`);
+  const options = (o: { listed?: boolean; shareBlocks?: boolean; followBlocks?: string[] }) => run(() => admin("POST", "/federation/options", o), "Saved");
+  const follow = (name: string, on: boolean) => data && options({ followBlocks: on ? [...data.followBlocks, name] : data.followBlocks.filter((n) => n !== name) });
   const remove = (name: string) =>
     confirm(`Forget ${name}? In open mode it may be found again; block it to keep it out.`) &&
     run(() => admin("DELETE", `/peers/${encodeURIComponent(name)}`), `${name} removed`);
@@ -650,6 +662,31 @@ function PeersTab({ me, notify }: { me: Me; notify: (t: string) => void }) {
             ))}
           </div>
 
+          <div className="mb-5">
+            <NetworkNumbers />
+          </div>
+
+          {isAdmin && (
+            <Card className="p-4 mb-5 space-y-3 text-sm">
+              <label className="flex items-start gap-3">
+                <input type="checkbox" className="mt-1" checked={data.listed} disabled={busy || data.mode !== "open"} onChange={(e) => options({ listed: e.target.checked })} />
+                <span>
+                  <b>Show this server in the public list</b>
+                  <span className="block text-slate-500">
+                    Every open server has a page with <a href="/servers" className="text-indigo-600 font-semibold">all servers</a>, for people choosing one. Hide servers you don't want on yours below.
+                  </span>
+                </span>
+              </label>
+              <label className="flex items-start gap-3">
+                <input type="checkbox" className="mt-1" checked={data.shareBlocks} disabled={busy} onChange={(e) => options({ shareBlocks: e.target.checked })} />
+                <span>
+                  <b>Share which servers I block</b>
+                  <span className="block text-slate-500">Other admins can choose to block them too. They see the server's name and your reason.</span>
+                </span>
+              </label>
+            </Card>
+          )}
+
           {isAdmin && (
             <Card className="p-4 mb-5">
               <div className="text-sm font-semibold mb-2">Add a server</div>
@@ -690,6 +727,17 @@ function PeersTab({ me, notify }: { me: Me; notify: (t: string) => void }) {
                         {p.url?.startsWith("http://") && <span className="text-amber-600"> · not encrypted (http)</span>}
                         {!p.verified && <span className="text-amber-600"> · address not checked</span>}
                       </div>
+                      {p.blocked_by && (
+                        <div className="text-[11px] text-slate-500 mt-0.5">
+                          Blocked because {p.blocked_by} does{p.block_reason ? `: ${p.block_reason}` : ""}. Approve it to decide for yourself.
+                        </div>
+                      )}
+                      {!p.blocked_by && p.block_reason && <div className="text-[11px] text-slate-500 mt-0.5">Reason: {p.block_reason}</div>}
+                      {isAdmin && p.status === "approved" && (
+                        <label className="text-[11px] text-slate-500 mt-1 flex items-center gap-1.5">
+                          <input type="checkbox" disabled={busy} checked={data.followBlocks.includes(p.name)} onChange={(e) => follow(p.name, e.target.checked)} /> Also block the servers it blocks
+                        </label>
+                      )}
                       {p.last_error && <div className="text-[11px] text-red-600 mt-0.5 max-w-md">{explainPeerError(p.last_error, data.self)}</div>}
                     </td>
                     <td className="p-3 whitespace-nowrap">
@@ -714,6 +762,11 @@ function PeersTab({ me, notify }: { me: Me; notify: (t: string) => void }) {
                       {isAdmin && p.status !== "blocked" && (
                         <button onClick={() => set(p.name, "blocked")} className="text-red-600">
                           Block
+                        </button>
+                      )}
+                      {isAdmin && p.status === "approved" && (
+                        <button onClick={() => hide(p.name, !p.hidden)} className="text-slate-500">
+                          {p.hidden ? "List" : "Unlist"}
                         </button>
                       )}
                       {isAdmin && (

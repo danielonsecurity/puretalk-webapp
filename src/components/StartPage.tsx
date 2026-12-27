@@ -1,3 +1,4 @@
+import { BrandLogo, NetworkLink, brand, brandName } from "../lib/brand";
 import React, { useEffect, useState } from "react";
 import { apiRequest } from "../services/api";
 import { useAuth } from "../context/AuthContext";
@@ -112,7 +113,7 @@ export default function StartPage({ onJoin, loading }: StartPageProps) {
 
       <div className="relative max-w-md w-full bg-white border border-slate-200 p-8 rounded-3xl shadow-xl text-center space-y-6 transition-all duration-300">
         <div className="flex justify-center">
-          <img src="/logo.svg" alt="PureTalk Logo" className="w-40 h-auto" />
+          <BrandLogo className="w-40 max-h-40 object-contain" />
         </div>
 
         {/* STEP 1: WELCOME SCREEN */}
@@ -120,12 +121,12 @@ export default function StartPage({ onJoin, loading }: StartPageProps) {
           <>
             <div className="space-y-2">
               <h1 className="text-3xl font-extrabold tracking-tight text-slate-800">
-                Welcome to PureTalk
+                Welcome to {brandName()}
               </h1>
               <p className="text-sm text-slate-500 max-w-sm mx-auto leading-relaxed">
-                Stateless, ephemeral, and privacy-focused messaging. No
-                footprint, pure connection.
+                {brand().tagline || "Stateless, ephemeral, and privacy-focused messaging. No footprint, pure connection."}
               </p>
+              {brand().welcome && <p className="text-sm text-slate-600 max-w-sm mx-auto leading-relaxed whitespace-pre-line">{brand().welcome}</p>}
             </div>
 
             <div className="space-y-3">
@@ -303,7 +304,7 @@ export default function StartPage({ onJoin, loading }: StartPageProps) {
                 How old are you?
               </h2>
               <p className="text-xs text-slate-400 leading-normal">
-                PureTalk strictly enforces age-gate filters to keep our
+                {brandName()} strictly enforces age-gate filters to keep our
                 communities safe.
               </p>
             </div>
@@ -406,7 +407,8 @@ export default function StartPage({ onJoin, loading }: StartPageProps) {
         )}
 
         <div className="pt-4 border-t border-slate-100 flex justify-center gap-4 text-xs font-mono text-slate-400">
-          <span>© 2026 PureTalk</span>
+          <span>© {new Date().getFullYear()} {brandName()}</span>
+          <NetworkLink className="hover:text-slate-600 hover:underline" />
         </div>
       </div>
     </div>

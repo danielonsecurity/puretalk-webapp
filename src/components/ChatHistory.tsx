@@ -4,6 +4,7 @@
 // partner / lounge messages as bubbles, system notices as pills, plus media,
 // stickers, dice, spoilers and reply quotes.
 
+import { brandName } from "../lib/brand";
 import React, { useEffect, useRef, useState } from "react";
 import { ArrowDown, Reply, RotateCw, Sparkles } from "lucide-react";
 import TgsSticker from "./TgsSticker";
@@ -290,7 +291,7 @@ export default function ChatHistory({
                 {senderName && <span className={`text-xs font-semibold mb-1 mx-3 ${nameColor(senderName)}`}>{senderName}</span>}
                 {kind === "bot" && (
                   <span className="text-[11px] font-semibold text-slate-400 mb-1 mx-1 flex items-center gap-1">
-                    <span className="w-4 h-4 rounded-md bg-gradient-to-br from-indigo-500 to-violet-500 text-[9px] flex items-center justify-center">💬</span> PureTalk
+                    <span className="w-4 h-4 rounded-md bg-gradient-to-br from-indigo-500 to-violet-500 text-[9px] flex items-center justify-center">💬</span> {brandName()}
                   </span>
                 )}
                 <div className={`flex items-end gap-1 ${kind === "bot" ? "max-w-[92%] md:max-w-[80%]" : "max-w-[85%] md:max-w-[70%]"}`}>

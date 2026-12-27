@@ -1,4 +1,5 @@
 // src/components/OnboardingFlow.tsx
+import { BrandLogo } from "../lib/brand";
 import React, { useState } from "react";
 import {
   ShieldAlert,
@@ -90,7 +91,7 @@ export default function OnboardingFlow({
 
       <div className="relative max-w-md w-full bg-white border border-slate-200 p-8 rounded-3xl shadow-xl space-y-6 transition-all duration-300">
         <div className="flex justify-center">
-          <img src="/logo.svg" alt="PureTalk Logo" className="w-36 h-auto" />
+          <BrandLogo className="w-36 max-h-36 object-contain" />
         </div>
 
         {/* STEP 1: BASIC METRICS (AGE & GENDER) */}

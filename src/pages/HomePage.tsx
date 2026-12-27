@@ -1,4 +1,5 @@
 // src/pages/HomePage.tsx — where you land: meet someone, join a room, see what's on.
+import { brandName } from "../lib/brand";
 import { useEffect, useState } from "react";
 import { ArrowRight, CalendarClock, Coins, Compass, Gift, HelpCircle, Inbox, Megaphone, Sparkles, Target, Trophy, Users } from "lucide-react";
 import { apiRequest } from "../services/api";
@@ -201,7 +202,7 @@ export default function HomePage({
               <Tile icon={<Megaphone className="w-5 h-5" />} title="Shoutouts" text="Ask people to talk" onClick={onShoutouts} />
               <Tile icon={<Gift className="w-5 h-5" />} title="Shop" text="Premium, style, boosts, titles" onClick={onShop} />
               <Tile icon={<Trophy className="w-5 h-5" />} title="Leaderboard" text="Top chatters" onClick={() => onAction("view_leaderboard")} />
-              <Tile icon={<HelpCircle className="w-5 h-5" />} title="Help" text="How PureTalk works" onClick={() => onAction("view_help")} />
+              <Tile icon={<HelpCircle className="w-5 h-5" />} title="Help" text={`How ${brandName()} works`} onClick={() => onAction("view_help")} />
             </div>
           </section>
         </div>

@@ -1,3 +1,4 @@
+import { brandLogo, brandName } from "./lib/brand";
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { loadChat, loadStart, saveStart } from "./lib/savedChat";
 import { apiRequest, isLoggedOut } from "./services/api";
@@ -81,7 +82,7 @@ export default function App() {
       if (!("Notification" in window) || Notification.permission !== "granted") return;
       const body = m.text || (m.media ? "📎 Media" : m.dice ? `${m.dice.emoji} ${m.dice.value}` : "");
       if (!body) return;
-      const n = new Notification(m.meta?.sender?.name || "PureTalk 💬", { body, icon: "/logo.svg", tag: "puretalk" });
+      const n = new Notification(m.meta?.sender?.name || `${brandName()} 💬`, { body, icon: brandLogo() || undefined, tag: "puretalk" });
       n.onclick = () => {
         window.focus();
         n.close();
@@ -411,7 +412,7 @@ export default function App() {
             onRegister={() => setShowRegister(true)}
             onResend={() => apiCall("POST", "/auth/resend-verification").then(() => notify("Verification email sent."), (e) => notify(e.message))}
             onLogout={async () => {
-              const ok = confirm(accountStatus === "guest" ? "Log out? This is a guest account without a password: you won't be able to log back into it." : "Log out of PureTalk on this device?");
+              const ok = confirm(accountStatus === "guest" ? "Log out? This is a guest account without a password: you won't be able to log back into it." : `Log out of ${brandName()} on this device?`);
               if (!ok) return;
               await apiRequest("/auth/logout", { method: "POST" }).catch(() => {});
               logout();

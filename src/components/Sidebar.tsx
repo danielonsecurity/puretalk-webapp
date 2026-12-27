@@ -1,5 +1,6 @@
 // src/components/Sidebar.tsx
 
+import { BrandLogo } from "../lib/brand";
 import { useState } from "react";
 import { Coins, Settings, ChevronDown, ChevronRight, X } from "lucide-react";
 
@@ -76,11 +77,7 @@ export default function Sidebar({
         <div className="p-4 border-b border-slate-100 flex items-center justify-between flex-shrink-0">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-slate-50 flex items-center justify-center overflow-hidden border border-slate-200 shadow-sm">
-              <img
-                src="/logo.svg"
-                alt="PureTalk Icon"
-                className="w-7 h-auto object-contain"
-              />
+              <BrandLogo className="w-7 h-7 object-contain" letter="w-10 h-10 text-lg rounded-full" />
             </div>
             <div>
               <h2 className="font-bold text-slate-800">{userName}</h2>

@@ -9,7 +9,7 @@ import { Globe2, Loader2, Users } from "lucide-react";
 import { apiRequest } from "../services/api";
 import { Badge, Button, Card } from "../ui/primitives";
 
-type Server = { name: string; url: string; online: number | null; rooms: number | null; description: string | null; nsfw: boolean; main: boolean };
+type Server = { name: string; title: string; topic: string | null; url: string; online: number | null; rooms: number | null; description: string | null; nsfw: boolean; main: boolean };
 type Directory = { canVisit: boolean; here: string; visiting: string | null; servers: Server[] };
 
 export function useServers() {
@@ -90,11 +90,13 @@ export default function NetworkPage({
           {data?.servers.map((s) => (
             <Card key={s.name} className="p-4 flex flex-col gap-2">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="font-semibold text-slate-900">{s.name}</span>
+                <span className="font-semibold text-slate-900">{s.title || s.name}</span>
+                {s.topic && <Badge tone="violet">{s.topic}</Badge>}
                 {s.main && <Badge tone="indigo">main</Badge>}
                 {s.nsfw && <Badge tone="red">18+ allowed</Badge>}
                 {away === s.name && <Badge tone="emerald">you're here</Badge>}
               </div>
+              {s.title && s.title !== s.name && <div className="text-xs font-mono text-slate-400">{s.name}</div>}
               {s.description && <p className="text-sm text-slate-600">{s.description}</p>}
               <div className="text-xs text-slate-500 flex items-center gap-3">
                 <span className="flex items-center gap-1">

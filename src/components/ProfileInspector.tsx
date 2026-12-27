@@ -1,5 +1,6 @@
 // src/components/ProfileInspector.tsx
 
+import { brandName } from "../lib/brand";
 import {
   X,
   Compass,
@@ -75,7 +76,7 @@ export default function ProfileInspector({
                     </h2>
                     {inspectedCard.target.isBot && (
                       <span
-                        title={inspectedCard.target.botKind === "builtin" ? "A program, not a person, built into PureTalk." : "A program, not a person. It's run by its owner, who answers for it, and it follows the same rules as everyone."}
+                        title={inspectedCard.target.botKind === "builtin" ? `A program, not a person, built into ${brandName()}.` : "A program, not a person. It's run by its owner, who answers for it, and it follows the same rules as everyone."}
                         className="bg-violet-100 text-violet-700 border border-violet-200 text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full"
                       >
                         🤖 Bot

@@ -1,5 +1,6 @@
 // src/pages/ChatPage.tsx — the conversation: 1-on-1, a room, or (idle) your
 // messages from PureTalk itself (menus, notices). Actions live in the header.
+import { brandName } from "../lib/brand";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, DoorOpen, Gamepad2, Loader2, MoreHorizontal, ShieldAlert, SkipForward, Sparkles, UserPlus, Ban, Users, X, Inbox } from "lucide-react";
 import ChatHistory from "../components/ChatHistory";
@@ -207,7 +208,7 @@ export default function ChatPage(props: {
         </div>
         <div className="mr-auto">
           <div className="font-bold text-slate-900">Messages</div>
-          <div className="text-xs text-slate-500">Menus and notices from PureTalk</div>
+          <div className="text-xs text-slate-500">Menus and notices from {brandName()}</div>
         </div>
         <Button size="sm" variant="primary" icon={<Sparkles className="w-4 h-4" />} onClick={props.onStartMatch}>
           Meet someone
@@ -324,7 +325,7 @@ export default function ChatPage(props: {
               onSkip={props.onNext}
               onStartMatch={props.onStartMatch}
               onEndChat={props.onEnd}
-              placeholder={mode === "connected" ? `Message ${partner?.name || "your partner"}…` : mode === "in_lounge" ? `Message ${room?.name || "the room"}…` : "Write to PureTalk, or type /help…"}
+              placeholder={mode === "connected" ? `Message ${partner?.name || "your partner"}…` : mode === "in_lounge" ? `Message ${room?.name || "the room"}…` : `Write to ${brandName()}, or type /help…`}
             />
           </div>
         </div>
@@ -506,7 +507,7 @@ function MemberList({ roster, onInspect, onReport }: { roster: RosterMember[]; o
                     <div className="text-sm font-semibold truncate text-slate-800 flex items-center gap-1.5">
                       {m.name} <Badge tone="violet">Bot</Badge>
                     </div>
-                    <div className="text-xs text-slate-500 truncate">{m.botKind === "builtin" ? "Built into PureTalk" : "Run by its owner"}</div>
+                    <div className="text-xs text-slate-500 truncate">{m.botKind === "builtin" ? `Built into ${brandName()}` : "Run by its owner"}</div>
                   </div>
                 </button>
                 <button onClick={() => onReport(m)} title={`Report ${m.name}`} className="opacity-0 group-hover:opacity-100 p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50">

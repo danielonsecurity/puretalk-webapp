@@ -1,6 +1,6 @@
 // Same origin by default ("/api", proxied by Vite in development). Set
 // VITE_API_URL when the API lives on another host (self-hosted instances).
-const API_ORIGIN = ((import.meta.env.VITE_API_URL as string | undefined) || "").replace(/\/$/, "");
+export const API_ORIGIN = ((import.meta.env.VITE_API_URL as string | undefined) || "").replace(/\/$/, "");
 const API_BASE = `${API_ORIGIN}/api`;
 
 /** The server says this login is over (not: it couldn't be reached). */

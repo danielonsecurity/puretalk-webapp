@@ -28,7 +28,15 @@ export default {
         muted: "rgb(var(--c-slate-500) / <alpha-value>)",
         accent: palette("indigo"),
         // Fixed in both themes (hero, logo): brand moments stay vivid in dark mode.
-        brand: { 400: "#818cf8", 500: "#6366f1", 600: "#4f46e5", 700: "#4338ca", violet: "#8b5cf6", sky: "#0ea5e9" },
+        // A server's own colour replaces them (src/lib/brand.tsx).
+        brand: {
+          400: "rgb(var(--c-brand-400, 129 140 248) / <alpha-value>)",
+          500: "rgb(var(--c-brand-500, 99 102 241) / <alpha-value>)",
+          600: "rgb(var(--c-brand-600, 79 70 229) / <alpha-value>)",
+          700: "rgb(var(--c-brand-700, 67 56 202) / <alpha-value>)",
+          violet: "rgb(var(--c-brand-violet, 139 92 246) / <alpha-value>)",
+          sky: "#0ea5e9",
+        },
         snow: "#ffffff",
       },
       fontFamily: {

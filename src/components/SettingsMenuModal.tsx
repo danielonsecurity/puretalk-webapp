@@ -1,5 +1,6 @@
 // src/components/SettingsMenuModal.tsx
 
+import { brandName } from "../lib/brand";
 import { useState, useEffect } from "react";
 import {
   X,
@@ -172,7 +173,7 @@ export default function SettingsMenuModal({
         </div>
 
         <div className="text-center text-[10px] font-mono text-slate-350 pt-2 border-t border-slate-100">
-          PureTalk Hub • v0.2.1
+          {brandName()} • v0.2.1
         </div>
       </div>
     </div>

@@ -5,6 +5,7 @@
 // one, and the review queue for staff. The same schedule and rules as Telegram's
 // "📅 What's on" (server: src/core/events.js). Also the strip on Home.
 
+import { brandName } from "../lib/brand";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { CalendarClock, CalendarPlus, Check, Repeat, ShieldCheck, Trash2, Users, X } from "lucide-react";
 import { apiRequest } from "../services/api";
@@ -216,7 +217,7 @@ export function EventCard({ e, onNotice, onJoined, onChanged, compact, featurePr
             </>
           ) : (
             <>
-              <div className="text-xs text-slate-500">PureTalk holds the prize; once it's on you give it to someone who came. Not given within a day after: it comes back to you.</div>
+              <div className="text-xs text-slate-500">{brandName()} holds the prize; once it's on you give it to someone who came. Not given within a day after: it comes back to you.</div>
               <div className="flex flex-wrap gap-2">
                 {prizeAmounts.map((n) => (
                   <Button key={n} size="sm" variant="soft" onClick={() => addPrize(n)}>

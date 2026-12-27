@@ -4,6 +4,10 @@
 // rooms to offer (plus custom ones), and a Telegram bot. Opens by itself on a new
 // instance until it is finished; afterwards it stays available to change things.
 
+import BrandStep, { LanguagePicker, type BrandSettings } from "./BrandStep";
+import NetworkNumbers from "./NetworkNumbers";
+import { setBrand as showBrand } from "../lib/brand";
+import { forgetInstanceConfig, getInstanceConfig } from "../lib/instance";
 import TelegramLoginButton from "../components/TelegramLoginButton";
 import { explainPeerError } from "./federationText";
 import { admin } from "./api";
@@ -26,8 +30,10 @@ async function api<T = any>(method: string, path: string, body?: unknown): Promi
 
 type Room = { id: string; name: string; type: "sfw" | "nsfw"; group: string; hint: string | null };
 type Custom = { id?: string; name: string; type: "sfw" | "nsfw" };
+type Matching = { network: "now" | "wait" | "off"; languages: string[] };
 type SetupView = {
-  settings: { setupDone: boolean; nsfw: boolean; rooms: string[] | null; custom: Custom[]; welcomeBot?: boolean };
+  settings: { setupDone: boolean; nsfw: boolean; rooms: string[] | null; custom: Custom[]; welcomeBot?: boolean; matching: Matching };
+  brand: BrandSettings;
   catalog: Room[];
   telegram: { source: "env" | "web" | null; username: string | null; mode: string };
   publicUrl: string;
@@ -44,7 +50,7 @@ const GROUPS: { id: string; label: string; note?: string }[] = [
   { id: "nsfw", label: "18+ rooms", note: "Only adults who turned NSFW on can see them." },
 ];
 const STARTER = new Set(["global_sfw_lounge", "lobby_casino_sfw", "global_nsfw_den"]);
-const STEPS = ["Content", "Rooms", "Network", "Telegram", "Done"] as const;
+const STEPS = ["Brand", "Content", "Rooms", "Network", "Telegram", "Done"] as const;
 
 export default function SetupWizard({ notify, onDone }: { notify: (t: string) => void; onDone: () => void }) {
   const [view, setView] = useState<SetupView | null>(null);
@@ -54,6 +60,7 @@ export default function SetupWizard({ notify, onDone }: { notify: (t: string) =>
   const [rooms, setRooms] = useState<Set<string>>(new Set());
   const [custom, setCustom] = useState<Custom[]>([]);
   const [welcomeBot, setWelcomeBot] = useState(true);
+  const [brand, setBrand] = useState<BrandSettings | null>(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -66,7 +73,7 @@ export default function SetupWizard({ notify, onDone }: { notify: (t: string) =>
         setRooms(new Set(picked));
         setCustom(v.settings.custom);
         setWelcomeBot(v.settings.welcomeBot !== false);
-        if (v.settings.setupDone) setStep(1);
+        setBrand(v.brand);
       },
       (e) => setError(e.message),
     );
@@ -75,8 +82,11 @@ export default function SetupWizard({ notify, onDone }: { notify: (t: string) =>
   const save = async (extra: Record<string, unknown> = {}) => {
     setSaving(true);
     try {
-      const v = await api<SetupView>("POST", "", { nsfw, rooms: [...rooms], custom, welcomeBot, ...extra });
+      const v = await api<SetupView>("POST", "", { nsfw, rooms: [...rooms], custom, welcomeBot, brand, ...extra });
       setView(v);
+      setBrand(v.brand);
+      forgetInstanceConfig();
+      getInstanceConfig().then((c) => c.brand && showBrand(c.brand));
       setCustom(v.settings.custom);
       return v;
     } finally {
@@ -111,7 +121,8 @@ export default function SetupWizard({ notify, onDone }: { notify: (t: string) =>
       </ol>
 
       <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-5 md:p-6">
-        {step === 0 && (
+        {step === 0 && brand && <BrandStep brand={brand} setBrand={setBrand} notify={notify} />}
+        {step === 1 && (
           <>
             <ContentStep nsfw={nsfw} setNsfw={setNsfw} />
             <label className="mt-5 flex items-start gap-3 p-4 rounded-xl border border-slate-200 cursor-pointer">
@@ -124,19 +135,19 @@ export default function SetupWizard({ notify, onDone }: { notify: (t: string) =>
             <GifsSetting view={view} setView={setView} notify={notify} />
           </>
         )}
-        {step === 1 && <RoomsStep catalog={view.catalog} nsfw={nsfw} rooms={rooms} setRooms={setRooms} custom={custom} setCustom={setCustom} />}
-        {step === 2 && <NetworkStep notify={notify} />}
-        {step === 3 && <TelegramStep view={view} setView={setView} notify={notify} />}
-        {step === 4 && <DoneStep view={view} rooms={rooms.size + custom.length} nsfw={nsfw} />}
+        {step === 2 && <RoomsStep catalog={view.catalog} nsfw={nsfw} rooms={rooms} setRooms={setRooms} custom={custom} setCustom={setCustom} />}
+        {step === 3 && <NetworkStep notify={notify} matching={view.settings.matching} setView={setView} />}
+        {step === 4 && <TelegramStep view={view} setView={setView} notify={notify} />}
+        {step === 5 && <DoneStep view={view} rooms={rooms.size + custom.length} nsfw={nsfw} />}
 
         <div className="flex items-center gap-3 mt-6 pt-5 border-t border-slate-100">
-          {step > 0 && step < 4 && (
+          {step > 0 && step < 5 && (
             <button onClick={() => setStep(step - 1)} className="text-sm text-slate-500 hover:text-slate-800">
               Back
             </button>
           )}
           <div className="ml-auto flex gap-2">
-            {!firstRun && step < 2 && (
+            {!firstRun && step < 3 && (
               <button
                 disabled={saving}
                 onClick={() => save().then(() => notify("Saved"), (e) => notify(e.message))}
@@ -145,25 +156,25 @@ export default function SetupWizard({ notify, onDone }: { notify: (t: string) =>
                 Save
               </button>
             )}
-            {firstRun && step < 3 && (
+            {firstRun && step < 4 && (
               <button
-                disabled={saving || (step === 1 && rooms.size + custom.length === 0)}
-                onClick={() => (step === 1 ? save() : Promise.resolve()).then(() => setStep(step + 1), (e) => notify(e.message))}
+                disabled={saving || (step === 2 && rooms.size + custom.length === 0)}
+                onClick={() => (step === 0 || step === 2 ? save(step === 0 ? { rooms: undefined, custom: undefined } : {}) : Promise.resolve()).then(() => setStep(step + 1), (e) => notify(e.message))}
                 className="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 text-white disabled:opacity-50"
               >
                 Next
               </button>
             )}
-            {firstRun && step === 3 && (
+            {firstRun && step === 4 && (
               <button
                 disabled={saving}
-                onClick={() => save({ setupDone: true }).then(() => setStep(4), (e) => notify(e.message))}
+                onClick={() => save({ setupDone: true }).then(() => setStep(5), (e) => notify(e.message))}
                 className="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 text-white disabled:opacity-50"
               >
                 {view.telegram.source ? "Finish" : "Skip Telegram and finish"}
               </button>
             )}
-            {step === 4 && (
+            {step === 5 && (
               <button onClick={onDone} className="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 text-white">
                 Go to the admin panel
               </button>
@@ -380,7 +391,7 @@ type NetPeer = { name: string; source: string; status: string; remote_status: st
 type NetView = { peers: NetPeer[]; mode: "open" | "private"; self: { name: string; url: string | null }; active: number };
 
 /** Joining the PureTalk network (federation): on by default, with puretalk.chat's status in plain words. */
-function NetworkStep({ notify }: { notify: (t: string) => void }) {
+function NetworkStep({ notify, matching, setView }: { notify: (t: string) => void; matching: Matching; setView: (v: SetupView) => void }) {
   const [net, setNet] = useState<NetView | null>(null);
   const [busy, setBusy] = useState(false);
   const load = () => admin<NetView>("GET", "/peers").then(setNet, (e) => notify(e.message));
@@ -438,9 +449,39 @@ function NetworkStep({ notify }: { notify: (t: string) => void }) {
           )}
         </div>
       )}
+      <div className="mt-4">
+        <NetworkNumbers />
+      </div>
+      <h3 className="font-semibold text-sm mt-6 mb-1">Who your people are matched with</h3>
+      <p className="text-sm text-slate-500 mb-3">When someone looks for a 1-on-1. You can change this any time.</p>
+      <div className="grid md:grid-cols-3 gap-3">
+        {MATCHING.map((m) => (
+          <Choice
+            key={m.id}
+            on={matching.network === m.id}
+            onClick={() => matching.network !== m.id && run(() => api<SetupView>("POST", "", { matching: { network: m.id } }).then(setView))}
+            title={m.title}
+          >
+            {m.text}
+          </Choice>
+        ))}
+      </div>
+      {matching.network !== "off" && (
+        <LanguagePicker
+          label="Only people from other servers who speak (nothing picked: any language)"
+          value={matching.languages}
+          onChange={(languages) => run(() => api<SetupView>("POST", "", { matching: { languages } }).then(setView))}
+        />
+      )}
     </div>
   );
 }
+
+const MATCHING: { id: Matching["network"]; title: string; text: string }[] = [
+  { id: "now", title: "Yours first, then everyone", text: "If nobody here fits, the other servers are asked right away. The shortest wait." },
+  { id: "wait", title: "Yours only for 20 seconds", text: "Then the other servers are asked too. More chats among your own people." },
+  { id: "off", title: "Only yours", text: "Never with people from other servers. They can still visit." },
+];
 
 function TelegramStep({ view, setView, notify }: { view: SetupView; setView: (v: SetupView) => void; notify: (t: string) => void }) {
   const [token, setToken] = useState("");

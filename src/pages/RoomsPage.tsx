@@ -1,4 +1,5 @@
 // src/pages/RoomsPage.tsx — every room this server offers, by kind, with live counts.
+import { brandName } from "../lib/brand";
 import { useEffect, useMemo, useState } from "react";
 import { apiRequest } from "../services/api";
 import { Search, Users } from "lucide-react";
@@ -81,7 +82,7 @@ export default function RoomsPage({ lobbies, activeRoom, onJoin, onHub, onNetwor
           <section className="mb-8">
             <div className="flex items-baseline gap-2 mb-3">
               <h2 className="font-bold text-slate-900">Communities</h2>
-              <span className="text-xs text-slate-500">Telegram groups that opened their chat to PureTalk</span>
+              <span className="text-xs text-slate-500">Telegram groups that opened their chat to {brandName()}</span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {communities
@@ -101,7 +102,7 @@ export default function RoomsPage({ lobbies, activeRoom, onJoin, onHub, onNetwor
                       <div className="min-w-0 flex-1">
                         <div className="font-semibold text-slate-900 truncate">{c.title}</div>
                         <div className="text-xs text-slate-500">
-                          Telegram group · {c.activeToday} active today{c.inRoom ? ` · ${c.inRoom} from PureTalk` : ""}
+                          Telegram group · {c.activeToday} active today{c.inRoom ? ` · ${c.inRoom} from ${brandName()}` : ""}
                         </div>
                       </div>
                       {here ? <Badge tone="indigo">Open</Badge> : c.audience === "nsfw" ? <Badge tone="red">18+</Badge> : c.audience === "teens" ? <Badge tone="emerald">13–17</Badge> : null}

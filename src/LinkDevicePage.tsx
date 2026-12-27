@@ -3,6 +3,7 @@
 // /link?code=ABCD-1234: lets a CLI or script sign in with this account
 // (device login). Requires being logged in to the web app in this browser.
 
+import { BrandLogo, brandName } from "./lib/brand";
 import { useState } from "react";
 
 const API_ORIGIN = ((import.meta.env.VITE_API_URL as string | undefined) || "").replace(/\/$/, "");
@@ -43,11 +44,11 @@ export default function LinkDevicePage() {
   return (
     <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
       <div className="bg-white border border-slate-200 rounded-3xl shadow-sm p-8 max-w-sm w-full text-center">
-        <img src="/logo.svg" alt="" className="w-14 h-14 mx-auto mb-4" />
+        <BrandLogo className="w-14 h-14 mx-auto mb-4 object-contain" letter="w-14 h-14 mb-4 text-2xl rounded-2xl" />
         <h1 className="text-lg font-bold text-slate-800 mb-2">Sign in a device</h1>
         {!session ? (
           <>
-            <p className="text-sm text-slate-500 mb-6">Log in to PureTalk in this browser first, then open this link again.</p>
+            <p className="text-sm text-slate-500 mb-6">Log in to {brandName()} in this browser first, then open this link again.</p>
             <a href="/" className="block w-full py-3 rounded-xl bg-indigo-600 text-white font-semibold text-sm">
               Log in
             </a>
@@ -56,7 +57,7 @@ export default function LinkDevicePage() {
           <p className="text-sm text-emerald-700">✅ {detail} is signed in. You can close this tab.</p>
         ) : (
           <>
-            <p className="text-sm text-slate-500 mb-2">A program wants to use your PureTalk account. Only allow it if you started it yourself and it shows this code:</p>
+            <p className="text-sm text-slate-500 mb-2">A program wants to use your {brandName()} account. Only allow it if you started it yourself and it shows this code:</p>
             <div className="font-mono text-2xl font-bold tracking-widest text-slate-800 my-4">{code || "—"}</div>
             {status === "error" && <p className="text-sm text-red-600 mb-3">{detail}</p>}
             <button
