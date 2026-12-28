@@ -14,7 +14,7 @@ Repo: https://github.com/danielonsecurity/puretalk-webapp.git
 Builds:
   - versionName: 1.0.0
     versionCode: 1
-    commit: v1.0.0
+    commit: df031bfc53bf93dc4e41a648fc68a53152256f5d
     subdir: android
     sudo:
       - apt-get update
