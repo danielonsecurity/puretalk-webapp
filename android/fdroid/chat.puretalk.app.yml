@@ -15,14 +15,14 @@ Builds:
   - versionName: 1.0.0
     versionCode: 1
     commit: df031bfc53bf93dc4e41a648fc68a53152256f5d
-    subdir: android
+    subdir: android/app
     sudo:
       - apt-get update
       - apt-get install -y npm
     gradle:
       - yes
     prebuild:
-      - cd ..
+      - cd ../..
       - npm ci
       - npm run build:android
     scandelete:
