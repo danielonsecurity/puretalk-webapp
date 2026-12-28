@@ -127,8 +127,9 @@ export default function NetworkNumbers() {
   }, []);
   if (!s) return null;
 
-  // The server may not have updated yet (no totals/instances): show the basics it does send.
-  if (!s.totals || !s.instances || !s.series) {
+  // The server may not have updated yet, or be a mid-version (e.g. series without userGrowth):
+  // only the full new payload drives the rich panel; anything older falls back to the basics.
+  if (!s.totals || !s.instances || !s.series || !s.series.userGrowth || !s.series.msgsHourly) {
     const old = s as unknown as { online: number; searching: number; week?: { matches: number; visitsIn: number; visitsOut: number } };
     return (
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -144,12 +145,13 @@ export default function NetworkNumbers() {
   const guests = Math.max(0, t.users - t.registered);
   const since = s.msgsSince ? `since ${shortDate(s.msgsSince)}` : "since tracking began";
 
-  const userGrowthData = s.series.userGrowth.map((d) => ({
+  const userGrowthData = (s.series.userGrowth ?? []).map((d) => ({
     label: shortDate(d.date),
     value: growth === "total" ? d.total : d.new,
     tick: shortDate(d.date),
   }));
-  const msgHourData = s.series.msgsHourly.map((d) => ({ label: `${d.t.slice(11, 13)}:00`, value: d.n, tick: d.t.slice(11, 13) }));
+  const msgHourData = (s.series.msgsHourly ?? []).map((d) => ({ label: `${d.t.slice(11, 13)}:00`, value: d.n, tick: d.t.slice(11, 13) }));
+  const instances = s.instances ?? [];
 
   return (
     <div className="space-y-6">
@@ -227,7 +229,7 @@ export default function NetworkNumbers() {
               </tr>
             </thead>
             <tbody>
-              {s.instances.map((i) => (
+              {instances.map((i) => (
                 <tr key={i.name} className={`border-t border-slate-100 ${i.here ? "bg-indigo-50/40" : ""}`}>
                   <td className="px-3 py-2">
                     <span className="font-semibold text-slate-800">{i.title || i.name}</span>
