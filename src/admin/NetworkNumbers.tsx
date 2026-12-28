@@ -94,9 +94,10 @@ function BarChart({
   const hi = Math.max(1, ...data.map((d) => d.value));
   return (
     <div>
-      <div className={`flex items-end gap-[2px] ${height}`}>
+      {/* items-stretch gives each column the row's fixed height, so the bars' % heights resolve */}
+      <div className={`flex items-stretch gap-[2px] ${height}`}>
         {data.map((d, i) => (
-          <div key={i} className="flex-1 flex flex-col justify-end group relative">
+          <div key={i} className="flex-1 flex flex-col justify-end group relative min-h-0">
             <div className="absolute -top-6 left-1/2 -translate-x-1/2 hidden group-hover:block text-[10px] font-semibold text-slate-700 bg-white border border-slate-200 rounded px-1 py-0.5 whitespace-nowrap z-10 shadow-sm">
               {d.label}: {d.value.toLocaleString()}
             </div>
